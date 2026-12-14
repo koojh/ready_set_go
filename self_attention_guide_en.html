@@ -1,364 +1,389 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>From Attention to Transformer: A Complete Guide to Self-Attention, Multi-Head Attention &amp; Positional Encoding</title>
-
-  <!-- MathJax v3 Configuration -->
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']],
-        processEscapes: true,
-        tags: 'none'
-      },
-      options: {
-        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
-      },
-      svg: {
-        fontCache: 'global'
-      }
-    };
-  </script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
-
   <style>
-    :root {
-      --bg-page: #f8fafc;
-      --bg-card: #ffffff;
-      --bg-sub: #f1f5f9;
-      --bg-accent: #eff6ff;
-      --bg-analogy: #f0fdf4;
-      --bg-warn: #fefce8;
-      --text-main: #0f172a;
-      --text-muted: #475569;
-      --border-color: #e2e8f0;
-      --primary: #1d4ed8;
-      --primary-dark: #1e3a8a;
-      --accent-green: #15803d;
-      --accent-amber: #b45309;
-      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
+    /* Standalone styles applied only when opened directly (GitHub Pages / browser) */
+    html, body {
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: var(--bg-page);
-      color: var(--text-main);
-      line-height: 1.75;
-      font-size: 16px;
+      background-color: #f8fafc;
     }
-
-    main.container {
-      max-width: 960px;
-      margin: 24px auto 72px;
-      padding: 0 20px;
+    .standalone-shell {
+      padding: 28px 16px 60px;
     }
-
-    /* Back to index and language switcher navigation */
     .back-nav {
-      margin: 0 0 18px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-color);
+      max-width: 960px;
+      margin: 0 auto 1.25rem auto;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 0.75rem;
     }
-
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
     .back-btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 0.9rem;
       font-weight: 500;
-      color: var(--text-muted);
-      background-color: var(--bg-card);
+      color: #475569;
+      background-color: #ffffff;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
       text-decoration: none;
       transition: all 0.15s ease;
     }
-
     .back-btn:hover {
-      color: var(--primary);
-      border-color: var(--primary);
-      background-color: var(--bg-accent);
+      color: #2563eb;
+      border-color: #2563eb;
+      background-color: #eff6ff;
     }
-
     .back-btn.lang-btn {
-      color: var(--primary-dark);
+      color: #1e3a5f;
       border-color: #93c5fd;
-      background-color: var(--bg-accent);
+      background-color: #eff6ff;
       font-weight: 600;
     }
-
     .back-btn.lang-btn:hover {
-      color: var(--primary);
-      border-color: var(--primary);
+      color: #1d4ed8;
+      border-color: #2563eb;
       background-color: #dbeafe;
     }
-
     @media print {
       .back-nav {
         display: none;
       }
     }
-
-    .hero-card {
-      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
-      color: #ffffff;
-      border-radius: 16px;
-      padding: 36px 40px;
-      margin-bottom: 28px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .hero-card h1 {
-      margin: 0 0 12px;
-      font-size: 1.9rem;
-      line-height: 1.3;
-      letter-spacing: -0.02em;
-    }
-
-    .hero-card p {
-      margin: 0;
-      opacity: 0.94;
-      font-size: 1.02rem;
-    }
-
-    .toc-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 12px;
-      padding: 22px 28px;
-      margin-bottom: 28px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .toc-card h2 {
-      margin: 0 0 12px;
-      font-size: 1.08rem;
-      color: var(--primary-dark);
-    }
-
-    .toc-list {
-      margin: 0;
-      padding-left: 20px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 6px 24px;
-    }
-
-    .toc-list a {
-      color: var(--primary);
-      text-decoration: none;
-      font-size: 0.95rem;
-      font-weight: 500;
-    }
-
-    .toc-list a:hover {
-      text-decoration: underline;
-    }
-
-    section.topic-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 14px;
-      padding: 30px 34px;
-      margin-bottom: 26px;
-      box-shadow: var(--shadow-sm);
-    }
-
-    .section-badge {
-      display: inline-block;
-      background: var(--bg-accent);
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 0.8rem;
-      padding: 3px 11px;
-      border-radius: 999px;
-      margin-bottom: 8px;
-      letter-spacing: 0.03em;
-    }
-
-    section.topic-card h2 {
-      margin: 0 0 18px;
-      font-size: 1.42rem;
-      color: var(--text-main);
-      border-bottom: 2px solid var(--bg-sub);
-      padding-bottom: 10px;
-    }
-
-    section.topic-card h3 {
-      margin: 22px 0 10px;
-      font-size: 1.14rem;
-      color: var(--primary-dark);
-    }
-
-    p { margin: 0 0 14px; }
-    ul, ol { margin: 0 0 16px; padding-left: 22px; }
-    li { margin-bottom: 7px; }
-
-    .analogy-box {
-      background: var(--bg-analogy);
-      border-left: 4px solid var(--accent-green);
-      border-radius: 8px;
-      padding: 15px 18px;
-      margin: 16px 0;
-    }
-
-    .analogy-title {
-      font-weight: 700;
-      color: var(--accent-green);
-      margin-bottom: 6px;
-      display: block;
-    }
-
-    .math-box {
-      background: var(--bg-sub);
-      border-left: 4px solid var(--primary);
-      border-radius: 8px;
-      padding: 14px 18px;
-      margin: 16px 0;
-      overflow-x: auto;
-    }
-
-    .callout-box {
-      background: var(--bg-warn);
-      border-left: 4px solid var(--accent-amber);
-      border-radius: 8px;
-      padding: 15px 18px;
-      margin: 16px 0;
-    }
-
-    .flow-diagram {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      background: var(--bg-sub);
-      border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 18px 14px;
-      margin: 18px 0;
-      text-align: center;
-      font-size: 0.92rem;
-    }
-
-    .flow-step {
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 10px 14px;
-      min-width: 140px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
-    }
-
-    .flow-step strong {
-      display: block;
-      color: var(--primary-dark);
-      font-size: 0.95rem;
-    }
-
-    .flow-arrow {
-      font-weight: 700;
-      color: var(--primary);
-      font-size: 1.2rem;
-    }
-
-    table.data-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 16px 0;
-      font-size: 0.94rem;
-    }
-
-    table.data-table th,
-    table.data-table td {
-      border: 1px solid var(--border-color);
-      padding: 10px 13px;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    table.data-table th {
-      background: var(--bg-sub);
-      font-weight: 700;
-      color: var(--text-main);
-    }
-
-    .ref-list {
-      margin: 0;
-      padding-left: 22px;
-    }
-
-    .ref-list li {
-      margin-bottom: 10px;
-    }
-
-    .ref-list a {
-      color: var(--primary);
-      text-decoration: none;
-    }
-
-    .ref-list a:hover {
-      text-decoration: underline;
-    }
-
-    footer {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 0.88rem;
-      margin-top: 40px;
-    }
-
-    @media (max-width: 640px) {
-      section.topic-card { padding: 22px 18px; }
-      .hero-card { padding: 26px 20px; }
-      .flow-arrow { transform: rotate(90deg); }
-      .flow-diagram { flex-direction: column; }
-    }
   </style>
 </head>
+
 <body>
-  <main class="container">
-    <nav class="back-nav">
+  <div class="standalone-shell">
+  <nav class="back-nav">
       <a class="back-btn" href="index.html">← Back to Index</a>
       <a class="back-btn lang-btn" href="self_attention_guide_ko.html">한국어</a>
     </nav>
 
+<!-- Recommended Google Blog (Blogger) Post Title: From Attention to Transformer: A Complete Guide to Self-Attention, Multi-Head Attention &amp; Positional Encoding -->
+<!-- ▼▼▼ Copy and paste from here into Google Blog (Blogger) 'HTML view' ▼▼▼ -->
+<style>
+.gb-sa-en {
+  --bg-card: #ffffff;
+  --bg-sub: #f1f5f9;
+  --bg-accent: #eff6ff;
+  --bg-analogy: #f0fdf4;
+  --bg-warn: #fefce8;
+  --bg-purple: #f5f3ff;
+  --text-main: #0f172a;
+  --text-muted: #475569;
+  --border-color: #e2e8f0;
+  --primary: #1d4ed8;
+  --primary-dark: #1e3a8a;
+  --accent-green: #15803d;
+  --accent-amber: #b45309;
+  --accent-purple: #6d28d9;
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-main);
+  line-height: 1.75;
+  font-size: 16px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.gb-sa-en, .gb-sa-en *, .gb-sa-en *::before, .gb-sa-en *::after {
+  box-sizing: border-box;
+}
+.gb-sa-en .gb-container {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0;
+}
+.gb-sa-en .hero-card {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 28px 30px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.gb-sa-en .hero-card .gb-doc-title {
+  margin: 0 0 12px 0;
+  padding: 0;
+  border: none;
+  font-size: 1.72rem;
+  font-weight: 700;
+  line-height: 1.32;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.gb-sa-en .hero-card p {
+  margin: 0;
+  color: #ffffff;
+  opacity: 0.94;
+  font-size: 1rem;
+}
+.gb-sa-en .toc-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.gb-sa-en .toc-card h2 {
+  margin: 0 0 12px 0;
+  padding: 0;
+  border: none;
+  font-size: 1.06rem;
+  color: var(--primary-dark);
+}
+.gb-sa-en .toc-list {
+  margin: 0;
+  padding-left: 4px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 6px 20px;
+}
+.gb-sa-en .toc-list li {
+  margin-bottom: 4px;
+}
+.gb-sa-en .toc-list a {
+  color: var(--primary);
+  text-decoration: none;
+  font-size: 0.94rem;
+  font-weight: 500;
+}
+.gb-sa-en .toc-list a:hover {
+  text-decoration: underline;
+}
+.gb-sa-en section.topic-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: 24px 26px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+}
+.gb-sa-en .section-badge {
+  display: inline-block;
+  background: var(--bg-accent);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.78rem;
+  padding: 3px 11px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+  letter-spacing: 0.03em;
+}
+.gb-sa-en section.topic-card h2 {
+  margin: 0 0 16px 0;
+  font-size: 1.36rem;
+  color: var(--text-main);
+  border-bottom: 2px solid var(--bg-sub);
+  padding-bottom: 10px;
+  line-height: 1.35;
+}
+.gb-sa-en section.topic-card h3 {
+  margin: 20px 0 10px 0;
+  font-size: 1.12rem;
+  color: var(--primary-dark);
+  line-height: 1.4;
+}
+.gb-sa-en p {
+  margin: 0 0 14px 0;
+  color: var(--text-main);
+}
+.gb-sa-en ul, .gb-sa-en ol {
+  margin: 0 0 15px 0;
+  padding-left: 22px;
+}
+.gb-sa-en ul {
+  list-style-type: disc;
+}
+.gb-sa-en ol {
+  list-style-type: decimal;
+}
+.gb-sa-en .toc-list {
+  list-style: none;
+  padding-left: 4px;
+}
+.gb-sa-en li {
+  margin-bottom: 7px;
+}
+.gb-sa-en code {
+  background: var(--bg-sub);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.gb-sa-en .analogy-box {
+  background: var(--bg-analogy);
+  border-left: 4px solid var(--accent-green);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 15px 0;
+}
+.gb-sa-en .analogy-title {
+  font-weight: 700;
+  color: var(--accent-green);
+  margin-bottom: 6px;
+  display: block;
+}
+.gb-sa-en .math-box {
+  background: var(--bg-sub);
+  border-left: 4px solid var(--primary);
+  border-radius: 8px;
+  padding: 13px 16px;
+  margin: 15px 0;
+  overflow-x: auto;
+}
+.gb-sa-en mjx-container {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gb-sa-en .callout-box {
+  background: var(--bg-warn);
+  border-left: 4px solid var(--accent-amber);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin: 15px 0;
+}
+.gb-sa-en .flow-diagram {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: var(--bg-sub);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 16px 12px;
+  margin: 16px 0;
+  text-align: center;
+  font-size: 0.92rem;
+}
+.gb-sa-en .flow-step {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 10px 13px;
+  min-width: 132px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+.gb-sa-en .flow-step strong {
+  display: block;
+  color: var(--primary-dark);
+  font-size: 0.94rem;
+}
+.gb-sa-en .flow-arrow {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 1.2rem;
+}
+.gb-sa-en .gb-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 16px 0;
+}
+.gb-sa-en table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.93rem;
+}
+.gb-sa-en table.data-table th, .gb-sa-en table.data-table td {
+  border: 1px solid var(--border-color);
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+.gb-sa-en table.data-table th {
+  background: var(--bg-sub);
+  font-weight: 700;
+  color: var(--text-main);
+}
+.gb-sa-en .ref-list {
+  margin: 0;
+  padding-left: 22px;
+}
+.gb-sa-en .ref-list li {
+  margin-bottom: 10px;
+}
+.gb-sa-en .ref-list a {
+  color: var(--primary);
+  text-decoration: none;
+  word-break: break-word;
+}
+.gb-sa-en .ref-list a:hover {
+  text-decoration: underline;
+}
+.gb-sa-en .gb-footer {
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  margin-top: 28px;
+}
+@media (max-width: 640px) {
+  .gb-sa-en section.topic-card {
+    padding: 18px 14px;
+  }
+  .gb-sa-en .hero-card {
+    padding: 22px 18px;
+  }
+  .gb-sa-en .hero-card .gb-doc-title {
+    font-size: 1.42rem;
+  }
+  .gb-sa-en .flow-arrow {
+    transform: rotate(90deg);
+  }
+  .gb-sa-en .flow-diagram {
+    flex-direction: column;
+  }
+}
+</style>
+<div id="sa-en-blog-post" class="gb-post gb-sa-en" lang="en">
+<div class="gb-container">
     <div class="hero-card">
-      <h1>From Attention to Transformer:<br />A Complete Guide to Self-Attention</h1>
+      <div class="gb-doc-title" role="heading" aria-level="2">From Attention to Transformer:<br />A Complete Guide to Self-Attention</div>
       <p>An intuitive and mathematically rigorous guide tracing the evolution from Seq2Seq RNNs to Attention, Self-Attention, Query–Key–Value projections, step-by-step matrix arithmetic, Multi-Head Attention, Positional Encoding, and end-to-end training in Large Language Models.</p>
     </div>
 
     <nav class="toc-card" aria-label="Table of Contents">
       <h2>Table of Contents</h2>
       <ol class="toc-list">
-        <li><a href="#sec1">1. Why Attention Was Invented: Focusing on What Matters</a></li>
-        <li><a href="#sec2">2. From Attention to Self-Attention: Finding Internal Context</a></li>
-        <li><a href="#sec3">3. Position in the Network, Embedding ($d_{\text{model}}$) &amp; Projection ($d_k, d_v$)</a></li>
-        <li><a href="#sec4">4. Intuitive Analogies &amp; Asymmetry of Query, Key, and Value</a></li>
-        <li><a href="#sec5">5. Scaled Dot-Product Attention: 4-Step Numerical Walkthrough</a></li>
-        <li><a href="#sec6">6. Multi-Head Attention: Parallel Perspectives</a></li>
-        <li><a href="#sec7">7. Positional Encoding: Injecting Order into Parallel Processing</a></li>
-        <li><a href="#sec8">8. Backpropagation Training &amp; Full LLM Workflow</a></li>
-        <li><a href="#sec9">9. References</a></li>
+        <li><a href="#sa-en-sec1">1. Why Attention Was Invented: Focusing on What Matters</a></li>
+        <li><a href="#sa-en-sec2">2. From Attention to Self-Attention: Finding Internal Context</a></li>
+        <li><a href="#sa-en-sec3">3. Position in the Network, Embedding ($d_{\text{model}}$) &amp; Projection ($d_k, d_v$)</a></li>
+        <li><a href="#sa-en-sec4">4. Intuitive Analogies &amp; Asymmetry of Query, Key, and Value</a></li>
+        <li><a href="#sa-en-sec5">5. Scaled Dot-Product Attention: 4-Step Numerical Walkthrough</a></li>
+        <li><a href="#sa-en-sec6">6. Multi-Head Attention: Parallel Perspectives</a></li>
+        <li><a href="#sa-en-sec7">7. Positional Encoding: Injecting Order into Parallel Processing</a></li>
+        <li><a href="#sa-en-sec8">8. Backpropagation Training &amp; Full LLM Workflow</a></li>
+        <li><a href="#sa-en-sec9">9. References</a></li>
       </ol>
     </nav>
 
     <!-- Section 1 -->
-    <section class="topic-card" id="sec1">
+    <section class="topic-card" id="sa-en-sec1">
       <span class="section-badge">Step 01 · Background</span>
       <h2>1. Why Attention Was Invented: Focusing on What Matters</h2>
       <p>When humans read or translate a long sentence, we do not give equal mental effort to every single word. Instead, we focus our attention on the key words that carry the core meaning while skimming supporting words.</p>
@@ -374,7 +399,7 @@
     </section>
 
     <!-- Section 2 -->
-    <section class="topic-card" id="sec2">
+    <section class="topic-card" id="sa-en-sec2">
       <span class="section-badge">Step 02 · Self-Attention</span>
       <h2>2. From Attention to Self-Attention: Finding Internal Context</h2>
       <p>While classic Attention measures alignment <em>between</em> an output sequence (Decoder) and an input sequence (Encoder), <strong>Self-Attention</strong> measures relationships <strong>among words within the same sequence</strong>. Introduced in the Transformer architecture (Vaswani et al., 2017), Self-Attention eliminates recurrence entirely and models dependencies directly across any distance.</p>
@@ -390,7 +415,7 @@
     </section>
 
     <!-- Section 3 -->
-    <section class="topic-card" id="sec3">
+    <section class="topic-card" id="sa-en-sec3">
       <span class="section-badge">Step 03 · Architecture &amp; Dimensions</span>
       <h2>3. Position in the Network, Embedding ($d_{\text{model}}$) &amp; Projection ($d_k, d_v$)</h2>
       <h3>1) A Learnable Layer Inside the Network (Not Pre-Analysis)</h3>
@@ -413,7 +438,7 @@
     </section>
 
     <!-- Section 4 -->
-    <section class="topic-card" id="sec4">
+    <section class="topic-card" id="sa-en-sec4">
       <span class="section-badge">Step 04 · Intuition &amp; Geometry</span>
       <h2>4. Intuitive Analogies &amp; Asymmetry of Query, Key, and Value</h2>
 
@@ -438,7 +463,7 @@
     </section>
 
     <!-- Section 5 -->
-    <section class="topic-card" id="sec5">
+    <section class="topic-card" id="sa-en-sec5">
       <span class="section-badge">Step 05 · Scaled Dot-Product Attention</span>
       <h2>5. Scaled Dot-Product Attention: 4-Step Numerical Walkthrough</h2>
       <p>The core Self-Attention equation is:</p>
@@ -493,7 +518,7 @@
         </li>
       </ol>
 
-      <table class="data-table">
+      <div class="gb-table-wrap"><table class="data-table">
         <thead>
           <tr>
             <th>Matrix</th>
@@ -513,11 +538,11 @@
             <td>Preserves sequence length $L$, updating every token into a context-aware representation.</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
     </section>
 
     <!-- Section 6 -->
-    <section class="topic-card" id="sec6">
+    <section class="topic-card" id="sa-en-sec6">
       <span class="section-badge">Step 06 · Multi-Head Attention</span>
       <h2>6. Multi-Head Attention: Parallel Perspectives</h2>
       <p>Rather than performing a single attention pass, Transformers split the representations into <strong>$h$ parallel attention heads</strong>—a mechanism called <strong>Multi-Head Attention</strong>.</p>
@@ -538,7 +563,7 @@
     </section>
 
     <!-- Section 7 -->
-    <section class="topic-card" id="sec7">
+    <section class="topic-card" id="sa-en-sec7">
       <span class="section-badge">Step 07 · Positional Encoding</span>
       <h2>7. Positional Encoding: Injecting Order into Parallel Processing</h2>
       <p>Because the Transformer processes the entire sequence matrix $X$ in parallel rather than step-by-step like an RNN, dot-product attention alone has no built-in awareness of word order.</p>
@@ -555,7 +580,7 @@
     </section>
 
     <!-- Section 8 -->
-    <section class="topic-card" id="sec8">
+    <section class="topic-card" id="sa-en-sec8">
       <span class="section-badge">Step 08 · Training &amp; LLM Workflow</span>
       <h2>8. Backpropagation Training &amp; Full LLM Workflow</h2>
       <h3>1) How Are $W_Q, W_K, W_V$ Learned?</h3>
@@ -584,7 +609,7 @@
     </section>
 
     <!-- Section 9: References -->
-    <section class="topic-card" id="sec9">
+    <section class="topic-card" id="sa-en-sec9">
       <span class="section-badge">References</span>
       <h2>9. References</h2>
       <ol class="ref-list">
@@ -612,9 +637,40 @@
       </ol>
     </section>
 
-    <footer>
+    <div class="gb-footer">
       Self-Attention &amp; Transformer Architecture Study Guide — English Edition
-    </footer>
-  </main>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  if (!window.MathJax) {
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js';
+    s.async = true;
+    document.head.appendChild(s);
+  } else if (window.MathJax.typesetPromise) {
+    window.MathJax.typesetPromise();
+  }
+})();
+</script>
+<!-- ▲▲▲ End of Google Blog (Blogger) copy section ▲▲▲ -->
+
+  </div>
 </body>
+
 </html>

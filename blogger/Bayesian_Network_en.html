@@ -1,5 +1,5 @@
-<!-- Recommended Blogger Post Title: Bayesian Networks (BN), Copula Integration (NPBN), DBN &amp; Bui Dam Summary -->
-<div class="gb-post gb-bn-en" lang="en">
+<!-- Recommended Google Blog (Blogger) Post Title: Bayesian Networks (BN), Copula Integration (NPBN), DBN &amp; Bui Dam Summary -->
+<!-- ▼▼▼ Copy and paste from here into Google Blog (Blogger) 'HTML view' ▼▼▼ -->
 <style>
 .gb-bn-en {
   --primary: #1e3a5f;
@@ -28,7 +28,7 @@
   width: 100%;
   margin: 0 auto;
   background: var(--card-bg);
-  padding: 1.75rem 2rem;
+  padding: 2rem 2.25rem;
   border-radius: 14px;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
   border: 1px solid var(--border);
@@ -279,6 +279,7 @@
   }
 }
 </style>
+<div id="bn-en-blog-post" class="gb-post gb-bn-en" lang="en">
 <div class="gb-container">
     <div class="gb-header">
       <div class="subtitle">Hydrological Probabilistic Forecasting &amp; Control Reference</div>
@@ -504,7 +505,7 @@
               $r(X_{p_m}, X_i \mid X_{p_1}, \dots, X_{p_{m-1}})$ controlling for preceding parents. These conditional
               rank correlations can be specified independently for every arc without violating algebraic consistency
               (positive definiteness).</li>
-            <li>Every assigned rank correlation $r$ is transformed via the <a href="https://koojh.github.io/ready_set_go/Copula_en.html#sec3" target="_blank" rel="noopener noreferrer">Gaussian
+            <li>Every assigned rank correlation $r$ is transformed via the <a href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec3" target="_blank" rel="noopener noreferrer">Gaussian
                 copula identity</a> $\rho = 2\sin\left(\frac{\pi}{6}r\right)$ into a (partial) correlation in latent
               normal space. Combined with the conditional independencies encoded by missing arcs in the DAG, this
               uniquely specifies the network-wide <strong>latent correlation matrix $\Sigma$</strong>.</li>
@@ -571,7 +572,7 @@
 
       <h3>2.3 Multivariate Conditional Inference Procedure in a Copula BN</h3>
       <p>Once the network-wide latent correlation matrix $\Sigma$ is constructed, the <a
-          href="https://koojh.github.io/ready_set_go/Copula_en.html#sec2" target="_blank" rel="noopener noreferrer">4-step bivariate Gaussian copula pipeline</a> generalizes seamlessly to any number
+          href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec2" target="_blank" rel="noopener noreferrer">4-step bivariate Gaussian copula pipeline</a> generalizes seamlessly to any number
         of nodes ($n$). Let $E$ denote the set of observed evidence nodes and $T$ denote the unobserved target nodes to
         predict or diagnose. Inference proceeds in three analytical steps:</p>
 
@@ -613,7 +614,7 @@
       <div class="callout amber">
         <span class="callout-title">Practical Caveat: Validating the Gaussian Copula and Arc Pruning</span>
         In exchange for fast, closed-form conditional updates, an NPBN approximates all joint dependencies using a
-        Gaussian copula ($\lambda_U = \lambda_L = 0$; see <a href="https://koojh.github.io/ready_set_go/Copula_en.html#sec2" target="_blank" rel="noopener noreferrer">Section 2 of the Copula
+        Gaussian copula ($\lambda_U = \lambda_L = 0$; see <a href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec2" target="_blank" rel="noopener noreferrer">Section 2 of the Copula
           Summary</a>) and prunes weak arcs via conditional independence. Consequently, one must quantitatively verify
         that the sparse Gaussian-copula network preserves empirical dependence—motivating the <a
           href="#bn-en-sec4">$d$-calibration
@@ -835,3 +836,4 @@
   }
 })();
 </script>
+<!-- ▲▲▲ End of Google Blog (Blogger) copy section ▲▲▲ -->

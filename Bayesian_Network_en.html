@@ -2,30 +2,22 @@
 <html lang="en">
 
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bayesian Networks (BN), Copula Integration (NPBN), DBN &amp; Bui Dam Summary</title>
-
-  <!-- MathJax 3 Configuration for crisp LaTeX rendering -->
-  <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']],
-        processEscapes: true
-      },
-      options: {
-        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre']
-      }
-    };
-  </script>
-  <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
-
   <style>
-    /* Back to index and document/language navigation */
+    /* Standalone styles applied only when opened directly (GitHub Pages / browser) */
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #f8fafc;
+    }
+    .standalone-shell {
+      padding: 28px 16px 60px;
+    }
     .back-nav {
       max-width: 960px;
-      margin: 0 auto 1.5rem auto;
+      margin: 0 auto 1.25rem auto;
       padding-bottom: 0.75rem;
       border-bottom: 1px solid #e2e8f0;
       display: flex;
@@ -34,20 +26,18 @@
       flex-wrap: wrap;
       gap: 0.75rem;
     }
-
     .nav-actions {
       display: flex;
       align-items: center;
       gap: 0.5rem;
       flex-wrap: wrap;
     }
-
     .back-btn {
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
       padding: 0.45rem 0.9rem;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 0.9rem;
       font-weight: 500;
       color: #475569;
@@ -57,329 +47,32 @@
       text-decoration: none;
       transition: all 0.15s ease;
     }
-
     .back-btn:hover {
       color: #2563eb;
       border-color: #2563eb;
       background-color: #eff6ff;
     }
-
     .back-btn.lang-btn {
       color: #1e3a5f;
       border-color: #93c5fd;
       background-color: #eff6ff;
       font-weight: 600;
     }
-
     .back-btn.lang-btn:hover {
       color: #1d4ed8;
       border-color: #2563eb;
       background-color: #dbeafe;
     }
-
-    /* Hide navigation bar when printing to PDF */
     @media print {
       .back-nav {
         display: none;
-      }
-    }
-
-    :root {
-      --primary: #1e3a5f;
-      --secondary: #2b6cb0;
-      --accent: #0d9488;
-      --bg: #f8fafc;
-      --card-bg: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --code-bg: #f1f5f9;
-      --callout-blue: #eff6ff;
-      --callout-teal: #f0fdfa;
-      --callout-amber: #fffbeb;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      line-height: 1.75;
-      color: var(--text);
-      background-color: var(--bg);
-      margin: 0;
-      padding: 2rem 1rem;
-    }
-
-    .container {
-      max-width: 960px;
-      margin: 0 auto;
-      background: var(--card-bg);
-      padding: 3rem 3.5rem;
-      border-radius: 14px;
-      box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
-      border: 1px solid var(--border);
-    }
-
-    header {
-      border-bottom: 2px solid var(--primary);
-      padding-bottom: 1.5rem;
-      margin-bottom: 2.5rem;
-    }
-
-    header .subtitle {
-      color: var(--secondary);
-      font-weight: 600;
-      font-size: 0.95rem;
-      letter-spacing: 0.03em;
-      text-transform: uppercase;
-      margin-bottom: 0.4rem;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.95rem;
-      color: var(--primary);
-      line-height: 1.3;
-    }
-
-    header .meta {
-      margin-top: 0.8rem;
-      font-size: 0.9rem;
-      color: var(--muted);
-    }
-
-    nav.toc {
-      background: var(--code-bg);
-      padding: 1.25rem 1.75rem;
-      border-radius: 10px;
-      margin-bottom: 2.5rem;
-      border-left: 4px solid var(--secondary);
-    }
-
-    nav.toc h2 {
-      margin: 0 0 0.6rem 0;
-      font-size: 1.05rem;
-      color: var(--primary);
-      border: none;
-      padding: 0;
-    }
-
-    nav.toc ul {
-      margin: 0;
-      padding-left: 1.2rem;
-    }
-
-    nav.toc li {
-      margin: 0.25rem 0;
-      font-size: 0.95rem;
-    }
-
-    nav.toc a {
-      color: var(--secondary);
-      text-decoration: none;
-    }
-
-    nav.toc a:hover {
-      text-decoration: underline;
-    }
-
-    section a {
-      color: var(--secondary);
-      font-weight: 500;
-      text-decoration: underline;
-      text-underline-offset: 3px;
-    }
-
-    section a:hover {
-      color: var(--primary);
-    }
-
-    h2 {
-      color: var(--primary);
-      font-size: 1.5rem;
-      margin-top: 3rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.5rem;
-      border-bottom: 1.5px solid var(--border);
-    }
-
-    h3 {
-      color: var(--secondary);
-      font-size: 1.2rem;
-      margin-top: 2rem;
-      margin-bottom: 0.75rem;
-    }
-
-    h4 {
-      color: #334155;
-      font-size: 1.05rem;
-      margin-top: 1.4rem;
-      margin-bottom: 0.5rem;
-    }
-
-    p {
-      margin: 0.75rem 0;
-    }
-
-    ul,
-    ol {
-      margin: 0.6rem 0 1rem 0;
-      padding-left: 1.5rem;
-    }
-
-    li {
-      margin-bottom: 0.45rem;
-    }
-
-    .math-block {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem 1.25rem;
-      margin: 1.1rem 0;
-      overflow-x: auto;
-      text-align: center;
-    }
-
-    .callout {
-      padding: 1.15rem 1.4rem;
-      border-radius: 8px;
-      margin: 1.25rem 0;
-      border-left: 4px solid var(--secondary);
-      background: var(--callout-blue);
-    }
-
-    .callout.teal {
-      border-left-color: var(--accent);
-      background: var(--callout-teal);
-    }
-
-    .callout.amber {
-      border-left-color: #d97706;
-      background: var(--callout-amber);
-    }
-
-    .callout-title {
-      font-weight: 700;
-      margin-bottom: 0.4rem;
-      color: var(--primary);
-      display: block;
-    }
-
-    .callout.amber .callout-title {
-      color: #92400e;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 1.4rem 0;
-      font-size: 0.94rem;
-    }
-
-    th,
-    td {
-      border: 1px solid var(--border);
-      padding: 0.75rem 0.95rem;
-      text-align: left;
-      vertical-align: top;
-    }
-
-    th {
-      background-color: var(--primary);
-      color: #ffffff;
-      font-weight: 600;
-    }
-
-    tr:nth-child(even) td {
-      background-color: #f8fafc;
-    }
-
-    .pipeline-step {
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--accent);
-      border-radius: 8px;
-      padding: 1rem 1.3rem;
-      margin: 1rem 0;
-      background: #ffffff;
-    }
-
-    .pipeline-step .step-badge {
-      display: inline-block;
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 0.15rem 0.6rem;
-      border-radius: 999px;
-      margin-bottom: 0.4rem;
-    }
-
-    .matrix-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 1.2rem 1.4rem;
-      margin: 1rem 0;
-      background: #fcfdff;
-    }
-
-    .matrix-card h4 {
-      margin-top: 0;
-      color: var(--primary);
-      font-size: 1.08rem;
-      border-bottom: 1px dashed #cbd5e1;
-      padding-bottom: 0.4rem;
-    }
-
-    .diagram-box {
-      background: #f8fafc;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1.25rem;
-      margin: 1.4rem 0;
-      text-align: center;
-      overflow-x: auto;
-    }
-
-    .grid-2col {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin: 1rem 0;
-    }
-
-    .mini-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 1rem 1.2rem;
-      background: #ffffff;
-    }
-
-    .mini-card h4 {
-      margin-top: 0;
-      color: var(--secondary);
-    }
-
-    @media (max-width: 768px) {
-      .container {
-        padding: 1.75rem 1.25rem;
-      }
-
-      header h1 {
-        font-size: 1.55rem;
-      }
-
-      .grid-2col {
-        grid-template-columns: 1fr;
       }
     }
   </style>
 </head>
 
 <body>
-
+  <div class="standalone-shell">
   <nav class="back-nav">
     <a class="back-btn" href="index.html">← Back to Index</a>
     <div class="nav-actions">
@@ -388,28 +81,310 @@
     </div>
   </nav>
 
-  <div class="container">
-    <header>
+<!-- Recommended Google Blog (Blogger) Post Title: Bayesian Networks (BN), Copula Integration (NPBN), DBN &amp; Bui Dam Summary -->
+<!-- ▼▼▼ Copy and paste from here into Google Blog (Blogger) 'HTML view' ▼▼▼ -->
+<style>
+.gb-bn-en {
+  --primary: #1e3a5f;
+  --secondary: #2b6cb0;
+  --accent: #0d9488;
+  --card-bg: #ffffff;
+  --text: #1e293b;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --code-bg: #f1f5f9;
+  --callout-blue: #eff6ff;
+  --callout-teal: #f0fdfa;
+  --callout-amber: #fffbeb;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.75;
+  color: var(--text);
+  font-size: 16px;
+  max-width: 100%;
+  margin: 0 auto;
+}
+.gb-bn-en, .gb-bn-en *, .gb-bn-en *::before, .gb-bn-en *::after {
+  box-sizing: border-box;
+}
+.gb-bn-en .gb-container {
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--card-bg);
+  padding: 2rem 2.25rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
+  border: 1px solid var(--border);
+}
+.gb-bn-en .gb-header {
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 1.25rem;
+  margin-bottom: 2rem;
+}
+.gb-bn-en .gb-header .subtitle {
+  color: var(--secondary);
+  font-weight: 600;
+  font-size: 0.92rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  margin-bottom: 0.4rem;
+}
+.gb-bn-en .gb-header .gb-doc-title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.32;
+}
+.gb-bn-en .gb-header .meta {
+  margin-top: 0.75rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.gb-bn-en nav.toc {
+  background: var(--code-bg);
+  padding: 1.15rem 1.5rem;
+  border-radius: 10px;
+  margin-bottom: 2rem;
+  border-left: 4px solid var(--secondary);
+}
+.gb-bn-en nav.toc h2 {
+  margin: 0 0 0.55rem 0;
+  font-size: 1.05rem;
+  color: var(--primary);
+  border: none;
+  padding: 0;
+}
+.gb-bn-en nav.toc ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  list-style-type: disc;
+}
+.gb-bn-en nav.toc li {
+  margin: 0.25rem 0;
+  font-size: 0.95rem;
+}
+.gb-bn-en nav.toc a {
+  color: var(--secondary);
+  text-decoration: none;
+}
+.gb-bn-en nav.toc a:hover {
+  text-decoration: underline;
+}
+.gb-bn-en section a {
+  color: var(--secondary);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.gb-bn-en section a:hover {
+  color: var(--primary);
+}
+.gb-bn-en section h2 {
+  color: var(--primary);
+  font-size: 1.42rem;
+  margin: 2.4rem 0 0.9rem 0;
+  padding-bottom: 0.45rem;
+  border-bottom: 1.5px solid var(--border);
+  line-height: 1.35;
+}
+.gb-bn-en section h3 {
+  color: var(--secondary);
+  font-size: 1.16rem;
+  margin: 1.75rem 0 0.65rem 0;
+  line-height: 1.4;
+}
+.gb-bn-en section h4 {
+  color: #334155;
+  font-size: 1.02rem;
+  margin: 1.25rem 0 0.45rem 0;
+  line-height: 1.4;
+}
+.gb-bn-en p {
+  margin: 0.75rem 0;
+  color: var(--text);
+}
+.gb-bn-en ul, .gb-bn-en ol {
+  margin: 0.6rem 0 1rem 0;
+  padding-left: 1.5rem;
+}
+.gb-bn-en ul {
+  list-style-type: disc;
+}
+.gb-bn-en ol {
+  list-style-type: decimal;
+}
+.gb-bn-en li {
+  margin-bottom: 0.45rem;
+}
+.gb-bn-en code {
+  background: var(--code-bg);
+  padding: 0.12em 0.38em;
+  border-radius: 4px;
+  font-size: 0.9em;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+.gb-bn-en .math-block {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.9rem 1.1rem;
+  margin: 1.1rem 0;
+  overflow-x: auto;
+  text-align: center;
+}
+.gb-bn-en mjx-container {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gb-bn-en .callout {
+  padding: 1.05rem 1.25rem;
+  border-radius: 8px;
+  margin: 1.2rem 0;
+  border-left: 4px solid var(--secondary);
+  background: var(--callout-blue);
+}
+.gb-bn-en .callout.teal {
+  border-left-color: var(--accent);
+  background: var(--callout-teal);
+}
+.gb-bn-en .callout.amber {
+  border-left-color: #d97706;
+  background: var(--callout-amber);
+}
+.gb-bn-en .callout-title {
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+  color: var(--primary);
+  display: block;
+}
+.gb-bn-en .callout.amber .callout-title {
+  color: #92400e;
+}
+.gb-bn-en .gb-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: 1.3rem 0;
+}
+.gb-bn-en table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: 0.93rem;
+}
+.gb-bn-en th, .gb-bn-en td {
+  border: 1px solid var(--border);
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  vertical-align: top;
+}
+.gb-bn-en th {
+  background-color: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+.gb-bn-en tr:nth-child(even) td {
+  background-color: #f8fafc;
+}
+.gb-bn-en .pipeline-step {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.95rem 1.2rem;
+  margin: 0.95rem 0;
+  background: #ffffff;
+}
+.gb-bn-en .pipeline-step .step-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  margin-bottom: 0.35rem;
+}
+.gb-bn-en .diagram-box {
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 1rem;
+  margin: 1.3rem 0;
+  text-align: center;
+  overflow-x: auto;
+}
+.gb-bn-en .diagram-box svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+.gb-bn-en .matrix-card {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 1.1rem 1.25rem;
+  margin: 1rem 0;
+  background: #fcfdff;
+}
+.gb-bn-en .matrix-card h4 {
+  margin: 0 0 0.5rem 0;
+  color: var(--primary);
+  font-size: 1.05rem;
+  border-bottom: 1px dashed #cbd5e1;
+  padding-bottom: 0.4rem;
+}
+.gb-bn-en .grid-2col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.gb-bn-en .mini-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.15rem;
+  background: #ffffff;
+}
+.gb-bn-en .mini-card h4 {
+  margin: 0 0 0.45rem 0;
+  color: var(--secondary);
+}
+@media (max-width: 768px) {
+  .gb-bn-en .gb-container {
+    padding: 1.25rem 1rem;
+  }
+  .gb-bn-en .gb-header .gb-doc-title {
+    font-size: 1.42rem;
+  }
+}
+</style>
+<div id="bn-en-blog-post" class="gb-post gb-bn-en" lang="en">
+<div class="gb-container">
+    <div class="gb-header">
       <div class="subtitle">Hydrological Probabilistic Forecasting &amp; Control Reference</div>
-      <h1>Bayesian Networks (BN), Copula Integration (NPBN), DBN, and Bui Dam Application</h1>
+      <div class="gb-doc-title" role="heading" aria-level="2">Bayesian Networks (BN), Copula Integration (NPBN), DBN, and Bui Dam Application</div>
       <div class="meta">Reference: Flavia Giannini (TU Delft MSc Thesis) — <em>Real-time risk-aware control using
           probabilistic inflow forecasting with a Dynamic Bayesian Network approach: the Bui Dam as a Case Study</em>
       </div>
-    </header>
+    </div>
 
     <nav class="toc">
       <h2>Table of Contents</h2>
       <ul>
-        <li><a href="#sec1">1. Fundamentals of Bayesian Networks (BN)</a></li>
-        <li><a href="#sec2">2. How Copulas Are Applied in Bayesian Networks (NPBN)</a></li>
-        <li><a href="#sec3">3. Extension to Dynamic Bayesian Networks (DBN &amp; 2TBN Structure)</a></li>
-        <li><a href="#sec4">4. Bui Dam Case Study &amp; Validation Framework ($d$-calibration &amp; Three Correlation
+        <li><a href="#bn-en-sec1">1. Fundamentals of Bayesian Networks (BN)</a></li>
+        <li><a href="#bn-en-sec2">2. How Copulas Are Applied in Bayesian Networks (NPBN)</a></li>
+        <li><a href="#bn-en-sec3">3. Extension to Dynamic Bayesian Networks (DBN &amp; 2TBN Structure)</a></li>
+        <li><a href="#bn-en-sec4">4. Bui Dam Case Study &amp; Validation Framework ($d$-calibration &amp; Three Correlation
             Matrices)</a></li>
       </ul>
     </nav>
 
     <!-- SECTION 1 -->
-    <section id="sec1">
+    <section id="bn-en-sec1">
       <h2>1. Fundamentals of Bayesian Networks (BN)</h2>
       <p>A <strong>Bayesian Network (BN)</strong> is a <strong>Probabilistic Graphical Model (PGM)</strong> that
         visualizes causal relationships and statistical dependencies among uncertain variables as a <strong>directed
@@ -461,23 +436,21 @@
 
       <h3>1.3 Intuitive Example and Hydrological Hierarchy</h3>
       <div class="diagram-box">
-        <svg width="760" height="215" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg">
+        <svg width="760" height="215" viewBox="0 0 760 215" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
           <defs>
-            <marker id="bn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            <marker id="bn-en-bn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
               orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e3a5f" />
             </marker>
           </defs>
 
           <!-- Left Panel: Sprinkler Example -->
-          <text x="175" y="20" font-size="13" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(a) Classic
-            Example:
-            Lawn Sprinkler</text>
+          <text x="175" y="20" font-size="13" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(a) Classic Example: Lawn Sprinkler</text>
           <rect x="130" y="34" width="90" height="32" rx="16" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
           <text x="175" y="54" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Season</text>
 
-          <line x1="150" y1="66" x2="105" y2="96" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
-          <line x1="200" y1="66" x2="245" y2="96" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
+          <line x1="150" y1="66" x2="105" y2="96" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
+          <line x1="200" y1="66" x2="245" y2="96" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
 
           <rect x="55" y="100" width="80" height="32" rx="16" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
           <text x="95" y="120" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f766e">Rain</text>
@@ -485,8 +458,8 @@
           <rect x="200" y="100" width="110" height="32" rx="16" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
           <text x="255" y="120" font-size="12" font-weight="bold" text-anchor="middle" fill="#0f766e">Sprinkler</text>
 
-          <line x1="105" y1="132" x2="150" y2="164" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
-          <line x1="245" y1="132" x2="200" y2="164" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
+          <line x1="105" y1="132" x2="150" y2="164" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
+          <line x1="245" y1="132" x2="200" y2="164" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
 
           <rect x="120" y="168" width="110" height="34" rx="16" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
           <text x="175" y="189" font-size="12" font-weight="bold" text-anchor="middle" fill="#92400e">Wet Grass</text>
@@ -495,35 +468,29 @@
           <line x1="365" y1="15" x2="365" y2="205" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4" />
 
           <!-- Right Panel: Hydrological Cascade -->
-          <text x="560" y="20" font-size="13" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(b) Hydrological
-            Cascade (Following Flow)</text>
+          <text x="560" y="20" font-size="13" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(b) Hydrological Cascade (Following Flow)</text>
 
           <rect x="382" y="45" width="132" height="34" rx="8" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
-          <text x="448" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Upstream
-            Rain/Soil</text>
+          <text x="448" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Upstream Rain/Soil</text>
 
-          <line x1="514" y1="62" x2="548" y2="62" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
+          <line x1="514" y1="62" x2="548" y2="62" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
 
           <rect x="552" y="45" width="128" height="34" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
-          <text x="616" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f766e">Upstream Level
-            1</text>
+          <text x="616" y="66" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f766e">Upstream Level 1</text>
 
-          <line x1="616" y1="79" x2="616" y2="105" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
+          <line x1="616" y1="79" x2="616" y2="105" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
 
           <rect x="552" y="109" width="128" height="34" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
-          <text x="616" y="130" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f766e">Downstream Level
-            10</text>
+          <text x="616" y="130" font-size="11" font-weight="bold" text-anchor="middle" fill="#0f766e">Downstream Level 10</text>
 
           <rect x="382" y="109" width="132" height="34" rx="8" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
-          <text x="448" y="130" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Local Sub-basin
-            Rain</text>
+          <text x="448" y="130" font-size="11" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Local Sub-basin Rain</text>
 
-          <line x1="514" y1="126" x2="548" y2="126" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
-          <line x1="616" y1="143" x2="616" y2="168" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-arrow)" />
+          <line x1="514" y1="126" x2="548" y2="126" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
+          <line x1="616" y1="143" x2="616" y2="168" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#bn-en-bn-arrow)" />
 
           <rect x="542" y="172" width="148" height="34" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
-          <text x="616" y="193" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#92400e">Next-Day Dam
-            Inflow</text>
+          <text x="616" y="193" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#92400e">Next-Day Dam Inflow</text>
         </svg>
       </div>
 
@@ -560,17 +527,17 @@
     </section>
 
     <!-- SECTION 2 -->
-    <section id="sec2">
+    <section id="bn-en-sec2">
       <h2>2. How Copulas Are Applied in Bayesian Networks (NPBN)</h2>
       <p>To enable the Bayesian network described in Section 1 to handle <strong>continuous, strongly skewed
           hydrological
           variables</strong>—such as rainfall ($\text{mm}$), soil moisture, and river discharge
         ($\text{m}^3/\text{s}$)—without distorting their distributions, a <strong>Non-Parametric Bayesian Network
-          (NPBN)</strong> is used. An NPBN directly integrates <a href="Copula_en.html">copula theory</a> into the nodes
+          (NPBN)</strong> is used. An NPBN directly integrates <a href="https://koojh.github.io/ready_set_go/Copula_en.html" target="_blank" rel="noopener noreferrer">copula theory</a> into the nodes
         and arcs of the DAG.</p>
 
       <h3>2.1 Limitations of Traditional Continuous BNs vs. the Copula-Based NPBN Solution</h3>
-      <table>
+      <div class="gb-table-wrap"><table>
         <thead>
           <tr>
             <th style="width: 24%;">BN Formulation</th>
@@ -600,7 +567,7 @@
               dependence analytically in latent normal space, achieving both flexibility and speed</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
 
       <h3>2.2 Coupling DAG Components with Copulas (Quantifying Nodes &amp; Arcs)</h3>
       <p>In a copula-based NPBN, the two structural elements of a Bayesian network—<strong>nodes</strong> and
@@ -621,7 +588,7 @@
               $r(X_{p_m}, X_i \mid X_{p_1}, \dots, X_{p_{m-1}})$ controlling for preceding parents. These conditional
               rank correlations can be specified independently for every arc without violating algebraic consistency
               (positive definiteness).</li>
-            <li>Every assigned rank correlation $r$ is transformed via the <a href="Copula_en.html#sec3">Gaussian
+            <li>Every assigned rank correlation $r$ is transformed via the <a href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec3" target="_blank" rel="noopener noreferrer">Gaussian
                 copula identity</a> $\rho = 2\sin\left(\frac{\pi}{6}r\right)$ into a (partial) correlation in latent
               normal space. Combined with the conditional independencies encoded by missing arcs in the DAG, this
               uniquely specifies the network-wide <strong>latent correlation matrix $\Sigma$</strong>.</li>
@@ -630,77 +597,65 @@
       </ul>
 
       <div class="diagram-box">
-        <svg width="760" height="240" viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+        <svg width="760" height="240" viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg" style="max-width: 100%; height: auto;">
           <defs>
-            <marker id="npbn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+            <marker id="bn-en-npbn-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
               orient="auto-start-reverse">
               <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e3a5f" />
             </marker>
           </defs>
 
           <!-- Left Panel Title -->
-          <text x="220" y="20" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(a) NPBN
-            Parameterization: Nodes (Marginals) + Arcs (Rank Corr.)</text>
+          <text x="220" y="20" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(a) NPBN Parameterization: Nodes (Marginals) + Arcs (Rank Corr.)</text>
 
           <!-- Parent 1 -->
           <rect x="18" y="42" width="152" height="48" rx="8" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
-          <text x="94" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Parent Node
-            X₁</text>
+          <text x="94" y="63" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Parent Node X₁</text>
           <text x="94" y="81" font-size="10.5" text-anchor="middle" fill="#0d9488">Empirical CDF: F₁(x₁)</text>
 
           <!-- Parent 2 -->
           <rect x="18" y="148" width="152" height="48" rx="8" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
-          <text x="94" y="169" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Parent Node
-            X₂</text>
+          <text x="94" y="169" font-size="12" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Parent Node X₂</text>
           <text x="94" y="187" font-size="10.5" text-anchor="middle" fill="#0d9488">Empirical CDF: F₂(x₂)</text>
 
           <!-- Child -->
           <rect x="265" y="95" width="155" height="48" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
-          <text x="342" y="116" font-size="12" font-weight="bold" text-anchor="middle" fill="#92400e">Child Node
-            X₃</text>
+          <text x="342" y="116" font-size="12" font-weight="bold" text-anchor="middle" fill="#92400e">Child Node X₃</text>
           <text x="342" y="134" font-size="10.5" text-anchor="middle" fill="#b45309">Empirical CDF: F₃(x₃)</text>
 
           <!-- Arcs and Rank Correlation Labels -->
-          <line x1="170" y1="66" x2="262" y2="110" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#npbn-arrow)" />
+          <line x1="170" y1="66" x2="262" y2="110" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#bn-en-npbn-arrow)" />
           <text x="222" y="74" font-size="11" font-weight="bold" text-anchor="middle" fill="#2b6cb0">r(X₁, X₃)</text>
 
-          <line x1="170" y1="172" x2="262" y2="128" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#npbn-arrow)" />
-          <text x="224" y="176" font-size="11" font-weight="bold" text-anchor="middle" fill="#2b6cb0">r(X₂, X₃ |
-            X₁)</text>
+          <line x1="170" y1="172" x2="262" y2="128" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#bn-en-npbn-arrow)" />
+          <text x="224" y="176" font-size="11" font-weight="bold" text-anchor="middle" fill="#2b6cb0">r(X₂, X₃ | X₁)</text>
 
           <!-- Divider -->
           <line x1="442" y1="15" x2="442" y2="225" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4" />
 
           <!-- Right Panel Title -->
-          <text x="600" y="20" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(b) Latent Normal
-            Integration (Gaussian Copula)</text>
+          <text x="600" y="20" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">(b) Latent Normal Integration (Gaussian Copula)</text>
 
           <!-- Transformation Box -->
           <rect x="462" y="42" width="276" height="54" rx="8" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
-          <text x="600" y="64" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#0f766e">Map Each Arc via
-            Copula Identity</text>
-          <text x="600" y="84" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">ρ = 2 sin(π r /
-            6)</text>
+          <text x="600" y="64" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#0f766e">Map Each Arc via Copula Identity</text>
+          <text x="600" y="84" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">ρ = 2 sin(π r / 6)</text>
 
           <!-- Down Arrow -->
-          <line x1="530" y1="96" x2="530" y2="140" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#npbn-arrow)" />
-          <text x="542" y="122" font-size="11" font-weight="bold" text-anchor="start" fill="#475569">Impose DAG Cond.
-            Indep.</text>
+          <line x1="530" y1="96" x2="530" y2="140" stroke="#1e3a5f" stroke-width="1.6" marker-end="url(#bn-en-npbn-arrow)" />
+          <text x="542" y="122" font-size="11" font-weight="bold" text-anchor="start" fill="#475569">Impose DAG Cond. Indep.</text>
 
           <!-- Latent Correlation Matrix Box -->
           <rect x="462" y="144" width="276" height="68" rx="8" fill="#eff6ff" stroke="#2b6cb0" stroke-width="1.5" />
-          <text x="600" y="167" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Build Full
-            Latent
-            Correlation Matrix Σ</text>
+          <text x="600" y="167" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#1e3a5f">Build Full Latent Correlation Matrix Σ</text>
           <text x="600" y="186" font-size="11" text-anchor="middle" fill="#334155">Z = (Z₁, Z₂, Z₃) ~ N(0, Σ)</text>
-          <text x="600" y="203" font-size="10" text-anchor="middle" fill="#64748b">(Missing arcs encode zero partial
-            corr.)</text>
+          <text x="600" y="203" font-size="10" text-anchor="middle" fill="#64748b">(Missing arcs encode zero partial corr.)</text>
         </svg>
       </div>
 
       <h3>2.3 Multivariate Conditional Inference Procedure in a Copula BN</h3>
       <p>Once the network-wide latent correlation matrix $\Sigma$ is constructed, the <a
-          href="Copula_en.html#sec2">4-step bivariate Gaussian copula pipeline</a> generalizes seamlessly to any number
+          href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec2" target="_blank" rel="noopener noreferrer">4-step bivariate Gaussian copula pipeline</a> generalizes seamlessly to any number
         of nodes ($n$). Let $E$ denote the set of observed evidence nodes and $T$ denote the unobserved target nodes to
         predict or diagnose. Inference proceeds in three analytical steps:</p>
 
@@ -742,16 +697,16 @@
       <div class="callout amber">
         <span class="callout-title">Practical Caveat: Validating the Gaussian Copula and Arc Pruning</span>
         In exchange for fast, closed-form conditional updates, an NPBN approximates all joint dependencies using a
-        Gaussian copula ($\lambda_U = \lambda_L = 0$; see <a href="Copula_en.html#sec2">Section 2 of the Copula
+        Gaussian copula ($\lambda_U = \lambda_L = 0$; see <a href="https://koojh.github.io/ready_set_go/Copula_en.html#cop-en-sec2" target="_blank" rel="noopener noreferrer">Section 2 of the Copula
           Summary</a>) and prunes weak arcs via conditional independence. Consequently, one must quantitatively verify
         that the sparse Gaussian-copula network preserves empirical dependence—motivating the <a
-          href="#sec4">$d$-calibration
+          href="#bn-en-sec4">$d$-calibration
           validation framework in Section 4</a>.
       </div>
     </section>
 
     <!-- SECTION 3 -->
-    <section id="sec3">
+    <section id="bn-en-sec3">
       <h2>3. Extension to Dynamic Bayesian Networks (DBN &amp; 2TBN Structure)</h2>
       <p>A <strong>Dynamic Bayesian Network (DBN)</strong> extends the static Bayesian network from Section 1 by
         explicitly modeling <strong>transitions across time ($t \to t+1$)</strong>. Here, "dynamic" does not mean the
@@ -788,7 +743,7 @@
     </section>
 
     <!-- SECTION 4 -->
-    <section id="sec4">
+    <section id="bn-en-sec4">
       <h2>4. Bui Dam Case Study &amp; Validation Framework</h2>
       <p>Using the 2019 emergency spillway release event at the Bui Dam in Ghana's Black Volta basin as a case study,
         DBN-based probabilistic inflow forecasting was coupled with CVaR-based Stochastic Model Predictive Control
@@ -888,7 +843,7 @@
         </ul>
       </div>
 
-      <table>
+      <div class="gb-table-wrap"><table>
         <thead>
           <tr>
             <th style="width: 24%;">Validation Stage</th>
@@ -916,7 +871,7 @@
               real-world data dependence.</td>
           </tr>
         </tbody>
-      </table>
+      </table></div>
 
       <h3>4.3 Deseasonalisation Effect, Rollout Modes &amp; CVaR-Based SMPC Integration</h3>
       <ul>
@@ -936,6 +891,36 @@
             levels by 0.1–1.0 m</strong>.</li>
       </ul>
     </section>
+  </div>
+</div>
+<script>
+(function () {
+  if (!window.MathJax) {
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']],
+        processEscapes: true,
+        tags: 'none'
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      },
+      svg: {
+        fontCache: 'global'
+      }
+    };
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js';
+    s.async = true;
+    document.head.appendChild(s);
+  } else if (window.MathJax.typesetPromise) {
+    window.MathJax.typesetPromise();
+  }
+})();
+</script>
+<!-- ▲▲▲ End of Google Blog (Blogger) copy section ▲▲▲ -->
+
   </div>
 </body>
 

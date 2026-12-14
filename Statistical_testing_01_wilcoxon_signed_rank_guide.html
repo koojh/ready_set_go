@@ -1,1073 +1,1181 @@
 <!DOCTYPE html>
 <html lang="ko">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>통계 초보자를 위한 Wilcoxon 부호순위 검정 완벽 가이드</title>
-  <meta name="description" content="두 모델이나 전후 결과를 공정하게 비교하는 Wilcoxon 부호순위 검정의 필요성, 핵심 개념, 쉬운 계산 예시, 큰 표본 정규근사와 인터랙티브 시뮬레이터까지 한눈에 정리했습니다." />
+  <title>통계 초보자를 위한 Wilcoxon 부호순위 검정</title>
+  <meta name="description"
+    content="두 모델이나 전후 결과를 공정하게 비교하는 Wilcoxon 부호순위 검정의 필요성, 핵심 개념, 쉬운 계산 예시, 큰 표본 정규근사와 인터랙티브 시뮬레이터까지 한눈에 정리했습니다." />
   <style>
     /* 단독 파일로 브라우저에서 열었을 때만 적용되는 배경 스타일 */
-    html, body {
+    html,
+    body {
       margin: 0;
       padding: 0;
       background-color: #f4f6f9;
     }
+
     .standalone-shell {
       padding: 28px 16px 60px;
     }
   </style>
 </head>
+
 <body>
-<div class="standalone-shell">
+  <div class="standalone-shell">
 
-<!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
-<style>
-  #wsr-blog-post {
-    max-width: 820px;
-    margin: 0 auto;
-    padding: 36px 32px;
-    background: #ffffff;
-    border-radius: 16px;
-    box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
-    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
-    color: #1e293b;
-    line-height: 1.8;
-    font-size: 16px;
-    box-sizing: border-box;
-  }
-  #wsr-blog-post *, #wsr-blog-post *::before, #wsr-blog-post *::after {
-    box-sizing: border-box;
-  }
-  #wsr-blog-post .wsr-badge {
-    display: inline-block;
-    background: #e0f2fe;
-    color: #0369a1;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 4px 12px;
-    border-radius: 999px;
-    margin-bottom: 12px;
-    letter-spacing: -0.01em;
-  }
-  #wsr-blog-post h1.wsr-title {
-    font-size: 28px;
-    line-height: 1.35;
-    margin: 0 0 12px 0;
-    color: #0f172a;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
-  #wsr-blog-post .wsr-subtitle {
-    font-size: 16px;
-    color: #475569;
-    margin: 0 0 28px 0;
-  }
-  #wsr-blog-post h2 {
-    font-size: 22px;
-    color: #0f172a;
-    margin: 42px 0 14px 0;
-    padding-bottom: 8px;
-    border-bottom: 2px solid #e2e8f0;
-    font-weight: 800;
-    letter-spacing: -0.015em;
-  }
-  #wsr-blog-post h3 {
-    font-size: 18px;
-    color: #1e3a8a;
-    margin: 26px 0 10px 0;
-    font-weight: 700;
-  }
-  #wsr-blog-post p {
-    margin: 0 0 14px 0;
-  }
-  #wsr-blog-post ul, #wsr-blog-post ol {
-    margin: 0 0 16px 0;
-    padding-left: 22px;
-  }
-  #wsr-blog-post li {
-    margin-bottom: 8px;
-  }
-  #wsr-blog-post .wsr-tldr {
-    background: linear-gradient(135deg, #f0f9ff 0%, #eff6ff 100%);
-    border: 1px solid #bae6fd;
-    border-left: 5px solid #0284c7;
-    border-radius: 12px;
-    padding: 20px 22px;
-    margin-bottom: 28px;
-  }
-  #wsr-blog-post .wsr-tldr-title {
-    font-weight: 800;
-    color: #0369a1;
-    margin-bottom: 10px;
-    font-size: 16px;
-  }
-  #wsr-blog-post .wsr-tldr ul {
-    margin: 0;
-    padding-left: 20px;
-  }
-  #wsr-blog-post .wsr-callout {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-left: 4px solid #64748b;
-    border-radius: 10px;
-    padding: 16px 18px;
-    margin: 18px 0;
-  }
-  #wsr-blog-post .wsr-callout.tip {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
-    border-left-color: #16a34a;
-  }
-  #wsr-blog-post .wsr-callout.warn {
-    background: #fffbeb;
-    border-color: #fde68a;
-    border-left-color: #d97706;
-  }
-  #wsr-blog-post .wsr-callout-head {
-    font-weight: 700;
-    margin-bottom: 6px;
-    color: #0f172a;
-  }
-  #wsr-blog-post .wsr-table-wrap {
-    overflow-x: auto;
-    margin: 18px 0 22px;
-    border-radius: 10px;
-    border: 1px solid #e2e8f0;
-  }
-  #wsr-blog-post table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 14.5px;
-    background: #ffffff;
-  }
-  #wsr-blog-post th {
-    background: #f1f5f9;
-    color: #0f172a;
-    font-weight: 700;
-    padding: 11px 12px;
-    border-bottom: 2px solid #cbd5e1;
-    text-align: center;
-    white-space: nowrap;
-  }
-  #wsr-blog-post td {
-    padding: 10px 12px;
-    border-bottom: 1px solid #e2e8f0;
-    text-align: center;
-  }
-  #wsr-blog-post td.left, #wsr-blog-post th.left {
-    text-align: left;
-  }
-  #wsr-blog-post tr:last-child td {
-    border-bottom: none;
-  }
-  #wsr-blog-post tr.wsr-row-pos {
-    background: #f0f9ff;
-  }
-  #wsr-blog-post tr.wsr-row-neg {
-    background: #fff1f2;
-  }
-  #wsr-blog-post .wsr-pill-pos {
-    display: inline-block;
-    background: #dbeafe;
-    color: #1d4ed8;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 13.5px;
-  }
-  #wsr-blog-post .wsr-pill-neg {
-    display: inline-block;
-    background: #ffe4e6;
-    color: #be123c;
-    font-weight: 700;
-    padding: 2px 8px;
-    border-radius: 6px;
-    font-size: 13.5px;
-  }
-  #wsr-blog-post .wsr-figure {
-    margin: 22px 0;
-    padding: 18px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    text-align: center;
-  }
-  #wsr-blog-post .wsr-figure svg {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    margin: 0 auto;
-  }
-  #wsr-blog-post .wsr-caption {
-    font-size: 13.5px;
-    color: #64748b;
-    margin-top: 10px;
-  }
-  #wsr-blog-post .wsr-step-card {
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    padding: 18px 20px;
-    margin: 14px 0;
-    background: #ffffff;
-  }
-  #wsr-blog-post .wsr-step-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  #wsr-blog-post .wsr-step-num {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: #0284c7;
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-  #wsr-blog-post .wsr-step-title {
-    font-weight: 700;
-    font-size: 16.5px;
-    color: #0f172a;
-  }
-  /* Math formula styling without MathJax */
-  #wsr-blog-post .wsr-formula-box {
-    background: #f8fafc;
-    border: 1px solid #cbd5e1;
-    border-radius: 10px;
-    padding: 16px 20px;
-    margin: 16px 0;
-    text-align: center;
-    font-size: 17px;
-    color: #0f172a;
-    overflow-x: auto;
-  }
-  #wsr-blog-post .wsr-frac {
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    vertical-align: middle;
-    margin: 0 4px;
-    line-height: 1.2;
-  }
-  #wsr-blog-post .wsr-frac .num {
-    border-bottom: 1.5px solid #0f172a;
-    padding: 0 6px 3px;
-  }
-  #wsr-blog-post .wsr-frac .den {
-    padding: 3px 6px 0;
-  }
-  #wsr-blog-post .wsr-sqrt {
-    display: inline-flex;
-    align-items: center;
-    vertical-align: middle;
-  }
-  #wsr-blog-post .wsr-sqrt-rad {
-    font-size: 1.35em;
-    line-height: 1;
-    margin-right: 1px;
-  }
-  #wsr-blog-post .wsr-sqrt-body {
-    border-top: 1.5px solid #0f172a;
-    padding: 3px 4px 0;
-  }
-  #wsr-blog-post .wsr-formula-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 14px;
-    margin: 16px 0 22px;
-  }
-  #wsr-blog-post .wsr-mini-card {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 16px;
-  }
-  #wsr-blog-post .wsr-mini-card-label {
-    font-size: 13px;
-    font-weight: 700;
-    color: #0369a1;
-    margin-bottom: 6px;
-  }
-  #wsr-blog-post .wsr-mini-card-desc {
-    font-size: 13.5px;
-    color: #475569;
-    margin-top: 8px;
-    line-height: 1.55;
-  }
-  /* Interactive Simulator Styles */
-  #wsr-blog-post .wsr-sim-box {
-    background: #ffffff;
-    border: 2px solid #bae6fd;
-    border-radius: 14px;
-    padding: 22px;
-    margin: 24px 0;
-    box-shadow: 0 4px 16px rgba(2, 132, 199, 0.07);
-  }
-  #wsr-blog-post .wsr-sim-title {
-    font-size: 18px;
-    font-weight: 800;
-    color: #0f172a;
-    margin: 0 0 6px 0;
-  }
-  #wsr-blog-post .wsr-sim-sub {
-    font-size: 14px;
-    color: #475569;
-    margin: 0 0 18px 0;
-  }
-  #wsr-blog-post .wsr-controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 16px;
-    background: #f8fafc;
-    padding: 16px;
-    border-radius: 10px;
-    margin-bottom: 18px;
-    border: 1px solid #e2e8f0;
-  }
-  #wsr-blog-post .wsr-ctrl-item label {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    font-weight: 700;
-    color: #1e293b;
-    margin-bottom: 6px;
-  }
-  #wsr-blog-post .wsr-ctrl-val {
-    color: #0284c7;
-    font-weight: 800;
-  }
-  #wsr-blog-post .wsr-ctrl-item input[type="range"] {
-    width: 100%;
-    accent-color: #0284c7;
-    cursor: pointer;
-  }
-  #wsr-blog-post .wsr-check-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    color: #334155;
-    padding-top: 8px;
-    cursor: pointer;
-  }
-  #wsr-blog-post .wsr-check-row input {
-    width: 17px;
-    height: 17px;
-    accent-color: #0284c7;
-    cursor: pointer;
-  }
-  #wsr-blog-post .wsr-metrics {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  #wsr-blog-post .wsr-metric {
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 12px;
-    text-align: center;
-  }
-  #wsr-blog-post .wsr-metric-k {
-    font-size: 12.5px;
-    color: #64748b;
-    font-weight: 600;
-    margin-bottom: 4px;
-  }
-  #wsr-blog-post .wsr-metric-v {
-    font-size: 18px;
-    font-weight: 800;
-    color: #0f172a;
-  }
-  #wsr-blog-post .wsr-verdict {
-    padding: 12px 16px;
-    border-radius: 10px;
-    font-size: 14.5px;
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 16px;
-  }
-  #wsr-blog-post .wsr-verdict.sig {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid #86efac;
-  }
-  #wsr-blog-post .wsr-verdict.ns {
-    background: #f1f5f9;
-    color: #334155;
-    border: 1px solid #cbd5e1;
-  }
-  #wsr-blog-post .wsr-chart-wrap {
-    width: 100%;
-    overflow: hidden;
-    background: #ffffff;
-    border: 1px solid #e2e8f0;
-    border-radius: 10px;
-    padding: 10px 6px 4px;
-  }
-  #wsr-blog-post .wsr-legend {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 16px;
-    font-size: 12.5px;
-    color: #475569;
-    margin-top: 8px;
-  }
-  #wsr-blog-post .wsr-leg-dot {
-    display: inline-block;
-    width: 11px;
-    height: 11px;
-    border-radius: 3px;
-    vertical-align: middle;
-    margin-right: 5px;
-  }
-  #wsr-blog-post .wsr-next-box {
-    margin-top: 36px;
-    padding: 18px 20px;
-    background: #f8fafc;
-    border: 1px dashed #94a3b8;
-    border-radius: 12px;
-    font-size: 14.5px;
-    color: #334155;
-  }
-  @media (max-width: 600px) {
-    #wsr-blog-post {
-      padding: 22px 16px;
-      border-radius: 10px;
-      font-size: 15px;
-    }
-    #wsr-blog-post h1.wsr-title {
-      font-size: 22px;
-    }
-    #wsr-blog-post h2 {
-      font-size: 19px;
-    }
-  }
-</style>
-
-<article id="wsr-blog-post">
-  <span class="wsr-badge">쉬운 통계 시리즈 ①</span>
-  <h1 class="wsr-title">Wilcoxon 부호순위 검정(Wilcoxon Signed-Rank Test) 완전 쉽게 이해하기</h1>
-  <p class="wsr-subtitle">극단적인 점수 하나에 흔들리지 않고, 두 모델이나 전·후 결과를 공정하게 비교하는 방법</p>
-
-  <!-- 3줄 요약 -->
-  <div class="wsr-tldr">
-    <div class="wsr-tldr-title">📌 한눈에 보는 3줄 요약</div>
-    <ul>
-      <li><strong>언제 쓰나요?</strong> 같은 시험(또는 같은 대상)에서 <strong>두 방법(A vs B)의 점수 차이</strong>가 우연인지 진짜 실력 차이인지 확인할 때 씁니다.</li>
-      <li><strong>왜 좋나요?</strong> 점수 차이의 원값 대신 <strong>‘차이의 등수(순위)’</strong>를 쓰기 때문에, 유독 점수 하나가 크게 튀는 이상치(극단값)에 휘둘리지 않습니다.</li>
-      <li><strong>어떻게 판정하나요?</strong> A가 이긴 등수 합(W<sup>+</sup>)과 B가 이긴 등수 합(W<sup>−</sup>)이 <strong>한쪽으로 크게 기울면</strong> 진짜 차이가 있다고 판정합니다.</li>
-    </ul>
-  </div>
-
-  <!-- 1. 필요성 -->
-  <h2>1. 왜 필요할까? (그냥 평균 비교하면 안 되나요?)</h2>
-  <p>
-    우리가 새로 만든 <strong>모델 A</strong>와 기존 <strong>모델 B</strong>를 똑같은 7번의 테스트에서 비교했다고 해 봅시다.
-    보통은 “점수 차이의 평균(대응표본 t-검정)”을 먼저 떠올립니다. 하지만 <strong>평균은 이상치(유독 튀는 값 하나)에 너무 약하다</strong>는 치명적인 단점이 있습니다.
-  </p>
-
-  <div class="wsr-callout warn">
-    <div class="wsr-callout-head">💡 평균의 함정 예시 (7번 테스트 결과: A 점수 − B 점수)</div>
-    <p style="margin-bottom:8px;">
-      모델 A가 6번의 테스트에서는 모두 모델 B를 깔끔하게 이겼습니다(<strong>+2, +3, +2, +4, +3, +2점</strong>).
-      그런데 딱 1번의 테스트에서 데이터 오류 때문에 크게 졌습니다(<strong>−35점</strong>).
-    </p>
-    <p style="margin-bottom:0;">
-      이때 단순 평균 차이는 <strong>−2.71점</strong>이 되어 “모델 B가 더 낫다”는 엉뚱한 결론을 내립니다.
-      단 하나의 극단값이 나머지 6번의 승리를 전부 덮어버렸기 때문입니다.
-    </p>
-  </div>
-
-  <p>
-    반대로 “몇 번 이겼는지(승패 횟수만 세는 부호 검정)”만 보면 이상치에는 안전하지만, <strong>1점 차 신승</strong>과 <strong>40점 차 대승</strong>을 똑같이 취급해 아까운 정보를 너무 많이 버립니다.
-  </p>
-  <p>
-    이 두 방법의 장점만 쏙 뽑아낸 절충안이 바로 <strong>Wilcoxon 부호순위 검정</strong>입니다.
-    차이가 큰지 작은지는 <strong>‘등수’</strong>로 살리면서, 아무리 큰 극단값이 나와도 <strong>‘꼴찌/1등 한 칸’</strong> 이상으로는 영향력을 키우지 못하게 막아줍니다.
-  </p>
-
-  <!-- SVG Figure 1: 3-way comparison -->
-  <div class="wsr-figure">
-    <svg viewBox="0 0 720 205" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="평균 비교, 승패만 세기, Wilcoxon 부호순위 검정의 차이 비교">
-      <!-- Card 1 -->
-      <rect x="8" y="10" width="224" height="185" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5"/>
-      <text x="120" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#9f1239">① 평균 비교 (t-검정)</text>
-      <text x="120" y="60" text-anchor="middle" font-size="12.5" fill="#be123c">점수 차이를 그대로 더함</text>
-      <rect x="26" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#fecdd3"/>
-      <text x="120" y="96" text-anchor="middle" font-size="12.5" fill="#334155">+2, +3, +4 … 그리고 <tspan font-weight="800" fill="#e11d48">-35!</tspan></text>
-      <text x="120" y="113" text-anchor="middle" font-size="11.5" fill="#e11d48">극단값 하나가 평균을 지배</text>
-      <text x="120" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#881337">장점: 정보 손실 없음</text>
-      <text x="120" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#be123c">단점: 이상치·비정규 분포에 취약</text>
-
-      <!-- Card 2 -->
-      <rect x="248" y="10" width="224" height="185" rx="12" fill="#fefce8" stroke="#fde047" stroke-width="1.5"/>
-      <text x="360" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#854d0e">② 승패만 세기 (부호 검정)</text>
-      <text x="360" y="60" text-anchor="middle" font-size="12.5" fill="#a16207">+, − 부호 개수만 셈</text>
-      <rect x="266" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#fef08a"/>
-      <text x="360" y="96" text-anchor="middle" font-size="13" fill="#334155">승, 승, 승, 승, 승, 승, 패</text>
-      <text x="360" y="113" text-anchor="middle" font-size="11.5" fill="#a16207">1점 차이나 40점 차이나 똑같이 1승</text>
-      <text x="360" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#713f12">장점: 이상치에 매우 강함</text>
-      <text x="360" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">단점: 차이 크기를 버려 둔감함</text>
-
-      <!-- Card 3 -->
-      <rect x="488" y="10" width="224" height="185" rx="12" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2"/>
-      <text x="600" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#0369a1">③ Wilcoxon 부호순위 검정</text>
-      <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#0284c7">차이 크기(등수) + 부호</text>
-      <rect x="506" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#bae6fd"/>
-      <text x="600" y="96" text-anchor="middle" font-size="12.5" fill="#0f172a">작은 차이→1등 · 큰 차이→7등</text>
-      <text x="600" y="113" text-anchor="middle" font-size="11.5" fill="#0284c7">이상치도 최대 7등으로 영향 제한</text>
-      <text x="600" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">장점: 이상치에 강하고 정확함</text>
-      <text x="600" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0284c7">추천: 소표본·모델 비교 표준</text>
-    </svg>
-    <div class="wsr-caption">그림 1. 평균 비교(t-검정), 승패만 세기(부호 검정), Wilcoxon 부호순위 검정의 핵심 차이</div>
-  </div>
-
-  <!-- 2. 개념 -->
-  <h2>2. 핵심 개념: ‘등수 저울’로 균형 재기</h2>
-  <p>
-    Wilcoxon 검정의 원리는 <strong>시소(저울)</strong>를 떠올리면 단번에 이해됩니다.
-  </p>
-  <ol>
-    <li>각 테스트에서 나온 점수 차이의 크기(절댓값)를 보고 <strong>작은 차이부터 1등, 2등, 3등…</strong> 번호표를 붙입니다.</li>
-    <li>이제 <strong>모델 A가 이긴(+) 번호표</strong>는 왼쪽 접시에, <strong>모델 B가 이긴(−) 번호표</strong>는 오른쪽 접시에 올립니다.</li>
-    <li>왼쪽 접시 합계를 <strong>W<sup>+</sup></strong>, 오른쪽 접시 합계를 <strong>W<sup>−</sup></strong>라고 부릅니다.</li>
-  </ol>
-
-  <p>
-    만약 두 모델의 실력이 정말 똑같다면 어떻게 될까요? 우연히 A가 이길 때도 있고 B가 이길 때도 있으니, <strong>W<sup>+</sup>와 W<sup>−</sup>의 무게가 비슷하게 균형</strong>을 이룰 것입니다.
-    반대로 한쪽 접시가 압도적으로 무겁고 다른 쪽이 거의 비어 있다면, “이건 단순한 운이 아니라 진짜 실력 차이다!”라고 판단할 수 있습니다.
-  </p>
-
-  <!-- SVG Figure 2: Seesaw balance -->
-  <div class="wsr-figure">
-    <svg viewBox="0 0 680 195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="양수 순위합과 음수 순위합의 저울 균형 비교">
-      <!-- Left panel: Equal -->
-      <text x="165" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">실력이 비슷할 때 (우연)</text>
-      <!-- Fulcrum -->
-      <polygon points="165,135 148,165 182,165" fill="#94a3b8"/>
-      <!-- Beam level -->
-      <line x1="60" y1="133" x2="270" y2="133" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
-      <!-- Left weight -->
-      <rect x="68" y="88" width="66" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5"/>
-      <text x="101" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">W⁺ (A 승)</text>
-      <text x="101" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">약 14</text>
-      <!-- Right weight -->
-      <rect x="196" y="88" width="66" height="42" rx="8" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.5"/>
-      <text x="229" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">W⁻ (B 승)</text>
-      <text x="229" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="#881337">약 14</text>
-      <text x="165" y="185" text-anchor="middle" font-size="12.5" fill="#64748b">양쪽 합이 비슷 → 차이 없음</text>
-
-      <!-- Divider -->
-      <line x1="340" y1="20" x2="340" y2="180" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5,5"/>
-
-      <!-- Right panel: Tilted -->
-      <text x="515" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">모델 A가 확실히 우수할 때</text>
-      <!-- Fulcrum -->
-      <polygon points="515,135 498,165 532,165" fill="#0284c7"/>
-      <!-- Beam tilted down on left -->
-      <line x1="412" y1="152" x2="618" y2="112" stroke="#0f172a" stroke-width="5" stroke-linecap="round"/>
-      <!-- Heavy left weight -->
-      <rect x="412" y="96" width="84" height="52" rx="8" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
-      <text x="454" y="117" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d4ed8">W⁺ (A 승)</text>
-      <text x="454" y="137" text-anchor="middle" font-size="16" font-weight="800" fill="#1e3a8a">27</text>
-      <!-- Tiny right weight -->
-      <rect x="556" y="76" width="60" height="34" rx="8" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.5"/>
-      <text x="586" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#be123c">W⁻ (B 승)</text>
-      <text x="586" y="105" text-anchor="middle" font-size="13" font-weight="800" fill="#881337">1</text>
-      <text x="515" y="185" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">한쪽으로 크게 기욺 → 진짜 차이!</text>
-    </svg>
-    <div class="wsr-caption">그림 2. W⁺와 W⁻가 균형을 이루면 ‘우연’, 한쪽으로 극단적으로 기울면 ‘진짜 차이’로 판정</div>
-  </div>
-
-  <!-- 3. 적용 방법 -->
-  <h2>3. 적용 방법: 7번 시험 예시로 직접 계산해 보기</h2>
-  <p>
-    실제 숫자로 한 번만 따라 해 보면 원리가 완전히 머리에 들어옵니다.
-    모델 A와 모델 B가 같은 7개 시험을 치러 아래와 같은 점수 차이(<strong>A 점수 − B 점수</strong>)가 나왔다고 합시다.
-  </p>
-
-  <div class="wsr-step-card">
-    <div class="wsr-step-header">
-      <span class="wsr-step-num">1</span>
-      <span class="wsr-step-title">차이 구하기 &amp; 0(무승부) 제외하기</span>
-    </div>
-    <p style="margin-bottom:0;">
-      7개 시험의 점수 차이는 <strong>−1, +3, +4, +7, +10, +15, +40</strong>입니다.
-      만약 차이가 정확히 <strong>0(무승부)</strong>인 시험이 있다면, 기본 방식에서는 순위 계산에서 빼고 남은 개수만 유효 데이터 수(<em>n</em>)로 셉니다. 여기서는 0이 없으므로 <strong>n = 7</strong>입니다.
-    </p>
-  </div>
-
-  <div class="wsr-step-card">
-    <div class="wsr-step-header">
-      <span class="wsr-step-num">2</span>
-      <span class="wsr-step-title">부호를 떼고 ‘차이 크기’가 작은 순서대로 등수 매기기</span>
-    </div>
-    <p>
-      +, − 부호를 잠시 무시하고 숫자 크기(절댓값)만 비교해 <strong>가장 작은 차이부터 1등~7등</strong>을 매깁니다.
-      7번 시험의 <strong>+40</strong>은 엄청 큰 값이지만, 순위표에서는 그저 <strong>7등 한 칸</strong>만 차지합니다!
-      <em>(참고: 크기가 똑같은 동점이 있으면 해당 등수들의 평균을 나눠 갖습니다. 예: 2등과 3등이 같으면 둘 다 2.5등)</em>
-    </p>
-
-    <div class="wsr-table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>시험 번호</th>
-            <th>점수 차이 (A − B)</th>
-            <th>차이 크기 (절댓값)</th>
-            <th>작은 순 등수</th>
-            <th>부호 복원 결과</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr class="wsr-row-neg">
-            <td>시험 1</td>
-            <td><strong>−1</strong></td>
-            <td>1</td>
-            <td>1등</td>
-            <td><span class="wsr-pill-neg">−1 (B 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 2</td>
-            <td><strong>+3</strong></td>
-            <td>3</td>
-            <td>2등</td>
-            <td><span class="wsr-pill-pos">+2 (A 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 3</td>
-            <td><strong>+4</strong></td>
-            <td>4</td>
-            <td>3등</td>
-            <td><span class="wsr-pill-pos">+3 (A 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 4</td>
-            <td><strong>+7</strong></td>
-            <td>7</td>
-            <td>4등</td>
-            <td><span class="wsr-pill-pos">+4 (A 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 5</td>
-            <td><strong>+10</strong></td>
-            <td>10</td>
-            <td>5등</td>
-            <td><span class="wsr-pill-pos">+5 (A 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 6</td>
-            <td><strong>+15</strong></td>
-            <td>15</td>
-            <td>6등</td>
-            <td><span class="wsr-pill-pos">+6 (A 승)</span></td>
-          </tr>
-          <tr class="wsr-row-pos">
-            <td>시험 7</td>
-            <td><strong>+40</strong> (큰 차이)</td>
-            <td>40</td>
-            <td>7등</td>
-            <td><span class="wsr-pill-pos">+7 (A 승)</span></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="wsr-step-card">
-    <div class="wsr-step-header">
-      <span class="wsr-step-num">3</span>
-      <span class="wsr-step-title">양수 등수 합(W<sup>+</sup>)과 음수 등수 합(W<sup>−</sup>) 구하기</span>
-    </div>
-    <ul style="margin-bottom:8px;">
-      <li><strong>A가 이긴 등수 합 (W<sup>+</sup>):</strong> 2 + 3 + 4 + 5 + 6 + 7 = <strong>27</strong></li>
-      <li><strong>B가 이긴 등수 합 (W<sup>−</sup>):</strong> <strong>1</strong></li>
-      <li><strong>검산:</strong> 27 + 1 = <strong>28</strong> (1부터 7까지 합 7 × 8 ÷ 2 = 28과 정확히 일치!)</li>
-    </ul>
-    <p style="margin-bottom:0;">
-      보통 둘 중 더 작은 값을 대표 점수 <strong>T</strong>로 씁니다. 여기서는 <strong>T = min(27, 1) = 1</strong>입니다.
-      T가 0에 가까울수록 한쪽이 압도적으로 이겼다는 뜻입니다.
-    </p>
-  </div>
-
-  <div class="wsr-step-card">
-    <div class="wsr-step-header">
-      <span class="wsr-step-num">4</span>
-      <span class="wsr-step-title">이게 순전히 우연일 확률(p-값) 계산하기</span>
-    </div>
-    <p>
-      만약 A와 B의 실력이 똑같다면, 1등~7등 번호표마다 동전을 던져 앞면(+)·뒷면(−)이 나올 확률이 반반(50%)입니다.
-      동전을 7번 던질 때 나올 수 있는 전체 경우의 수는 <strong>2<sup>7</sup> = 128가지</strong>입니다.
-    </p>
-    <p>
-      이 128가지 중에서 한쪽 접시 합계가 우리 결과(<strong>1 이하</strong>)만큼이나 극단적으로 작아지는 경우는 딱 <strong>2가지</strong>뿐입니다.
-    </p>
-    <ul>
-      <li>아무 번호표도 못 받는 경우 (합 = 0) → 1가지</li>
-      <li>1등 번호표 딱 하나만 받는 경우 (합 = 1) → 1가지</li>
-    </ul>
-    <p style="margin-bottom:0;">
-      A가 압도하는 쪽(W<sup>−</sup> ≤ 1)과 반대로 B가 압도하는 쪽(W<sup>+</sup> ≤ 1)을 모두 따지는 양측 검정을 적용하면:
-    </p>
-    <div class="wsr-formula-box">
-      우연일 확률 (p-값) &nbsp;=&nbsp; 2 ×
-      <span class="wsr-frac"><span class="num">2가지</span><span class="den">128가지</span></span>
-      &nbsp;=&nbsp;
-      <span class="wsr-frac"><span class="num">4</span><span class="den">128</span></span>
-      &nbsp;=&nbsp; <strong>0.03125 (약 3.13%)</strong>
-    </div>
-    <p style="margin-bottom:0;">
-      보통 기준선인 <strong>5%(0.05)</strong>보다 작습니다! 따라서 <strong>“모델 A가 모델 B보다 통계적으로 확실히 우수하다”</strong>고 결론 내릴 수 있습니다.
-    </p>
-  </div>
-
-  <!-- 4. 큰 표본 정규근사 -->
-  <h2>4. 데이터가 많아지면? — 큰 표본 정규근사 쉽게 이해하기</h2>
-  <p>
-    앞에서는 데이터가 7개라서 전체 경우의 수가 128가지뿐이었지만, 데이터가 <strong>20~25개 이상</strong>으로 늘어나면 2<sup>25</sup> = 3,355만 가지가 넘어 일일이 세기 어려워집니다.
-    다행히 데이터가 많아지면 등수 합(W<sup>+</sup>)이 나올 수 있는 분포 모양이 우리가 잘 아는 매끈한 <strong>종 모양(정규분포)</strong>에 아주 가까워집니다.
-  </p>
-  <p>
-    그래서 일일이 경우의 수를 세는 대신, <strong>종 모양의 중심(평균)</strong>과 <strong>퍼진 정도(표준편차)</strong> 공식만 알면 바로 p-값을 구할 수 있습니다. 이를 <strong>대표본 정규근사</strong>라고 합니다.
-  </p>
-
-  <div class="wsr-formula-grid">
-    <div class="wsr-mini-card">
-      <div class="wsr-mini-card-label">① 기대 평균 (μ)</div>
-      <div style="font-size:17px; text-align:center; padding:6px 0;">
-        μ &nbsp;=&nbsp;
-        <span class="wsr-frac"><span class="num">n(n + 1)</span><span class="den">4</span></span>
-      </div>
-      <div class="wsr-mini-card-desc">
-        전체 등수 합 n(n+1)/2의 <strong>딱 절반</strong>입니다. 실력이 같다면 W<sup>+</sup>가 이 값 근처에 모입니다.
-      </div>
-    </div>
-
-    <div class="wsr-mini-card">
-      <div class="wsr-mini-card-label">② 표준편차 (σ)</div>
-      <div style="font-size:16px; text-align:center; padding:6px 0;">
-        σ &nbsp;=&nbsp;
-        <span class="wsr-sqrt">
-          <span class="wsr-sqrt-rad">√</span>
-          <span class="wsr-sqrt-body">
-            <span class="wsr-frac"><span class="num">n(n + 1)(2n + 1)</span><span class="den">24</span></span>
-          </span>
-        </span>
-      </div>
-      <div class="wsr-mini-card-desc">
-        우연에 의해 W<sup>+</sup>가 평균 주변에서 보통 <strong>어느 정도 폭으로 흔들리는지</strong>를 뜻합니다.
-      </div>
-    </div>
-
-    <div class="wsr-mini-card">
-      <div class="wsr-mini-card-label">③ 표준화 점수 (Z)</div>
-      <div style="font-size:17px; text-align:center; padding:6px 0;">
-        Z &nbsp;=&nbsp;
-        <span class="wsr-frac"><span class="num">W<sup>+</sup> − μ</span><span class="den">σ</span></span>
-      </div>
-      <div class="wsr-mini-card-desc">
-        내 점수가 평균에서 <strong>표준편차 몇 칸이나 떨어져 있는지</strong> 재는 자입니다. |Z|가 <strong>1.96</strong>을 넘으면 5% 기준 통과!
-      </div>
-    </div>
-  </div>
-
-  <h3>숫자로 확인해 보기 (데이터 n = 20개일 때)</h3>
-  <p>
-    20개 시험에서 전체 등수 합은 20 × 21 ÷ 2 = <strong>210</strong>이고, 모델 A의 등수 합이 <strong>W<sup>+</sup> = 160</strong>(B는 W<sup>−</sup> = 50)으로 나왔다고 합시다.
-  </p>
-  <ul>
-    <li><strong>평균(μ):</strong> 210 ÷ 2 = <strong>105</strong> (둘이 실력이 같았다면 105점 근처였을 것)</li>
-    <li><strong>표준편차(σ):</strong> √(20 × 21 × 41 ÷ 24) = √717.5 ≈ <strong>26.79</strong></li>
-    <li><strong>Z 점수:</strong> (160 − 105) ÷ 26.79 ≈ <strong>2.05</strong></li>
-    <li><strong>판정:</strong> 2.05는 5% 기준선인 <strong>1.96을 넘었습니다!</strong> (p ≈ 0.040, 즉 4.0% &lt; 5% → 진짜 차이 있음)</li>
-  </ul>
-
-  <div class="wsr-callout tip">
-    <div class="wsr-callout-head">🔧 실전에서 자주 만나는 미세 보정 2가지 (이름만 알아두세요)</div>
-    <ul style="margin-bottom:0;">
-      <li><strong>연속성 보정(±0.5):</strong> 등수 합은 1, 2, 3처럼 딱딱 끊어지는 정수인데 종 모양 곡선은 부드럽게 이어져 있어, 오차를 줄이려고 분자에서 <strong>0.5만큼 살짝 빼주는 보정</strong>(|W<sup>+</sup> − μ| − 0.5)입니다. 위 예시에서는 Z ≈ 2.03(p ≈ 4.2%)이 됩니다.</li>
-      <li><strong>동점 보정(Tie correction):</strong> 차이 크기가 똑같은 시험들이 여럿 있어 평균 등수(예: 2.5등)를 나눠 가졌다면, 퍼진 폭(분산)이 약간 줄어듭니다. 통계 프로그램(Python·R)이 자동으로 동점 개수만큼 분산을 줄여 계산해 줍니다.</li>
-    </ul>
-  </div>
-
-  <!-- Interactive Simulator -->
-  <div class="wsr-sim-box" id="wsr-sim">
-    <div class="wsr-sim-title">🧪 직접 만져보는 Wilcoxon 분포 &amp; 정규근사 체험기</div>
-    <p class="wsr-sim-sub">
-      데이터 개수(n)와 작은 쪽 순위합(T)을 움직여 보세요. 데이터가 커질수록 막대그래프(정확 분포)가 파란 곡선(정규근사)과 얼마나 똑같아지는지 바로 확인할 수 있습니다.
-    </p>
-
-    <div class="wsr-controls">
-      <div class="wsr-ctrl-item">
-        <label for="wsr-n">
-          <span>데이터 개수 (n)</span>
-          <span class="wsr-ctrl-val" id="wsr-n-val">7개</span>
-        </label>
-        <input type="range" id="wsr-n" min="6" max="30" step="1" value="7" />
-      </div>
-
-      <div class="wsr-ctrl-item">
-        <label for="wsr-t">
-          <span>작은 쪽 순위합 (T)</span>
-          <span class="wsr-ctrl-val" id="wsr-t-val">1</span>
-        </label>
-        <input type="range" id="wsr-t" min="0" max="14" step="1" value="1" />
-      </div>
-
-      <div class="wsr-ctrl-item" style="display:flex; flex-direction:column; justify-content:center;">
-        <label class="wsr-check-row" for="wsr-cc">
-          <input type="checkbox" id="wsr-cc" checked />
-          <span>연속성 보정(0.5) 적용</span>
-        </label>
-        <div style="font-size:12px; color:#64748b; margin-top:4px;">체크 시 정규근사가 정확 p-값에 더 가까워집니다.</div>
-      </div>
-    </div>
-
-    <div id="wsr-verdict" class="wsr-verdict sig"></div>
-
-    <div class="wsr-metrics">
-      <div class="wsr-metric">
-        <div class="wsr-metric-k">정확 p-값 (양측)</div>
-        <div class="wsr-metric-v" id="wsr-p-exact">-</div>
-      </div>
-      <div class="wsr-metric">
-        <div class="wsr-metric-k">정규근사 p-값</div>
-        <div class="wsr-metric-v" id="wsr-p-norm">-</div>
-      </div>
-      <div class="wsr-metric">
-        <div class="wsr-metric-k">기대 평균 (μ) / 표준편차 (σ)</div>
-        <div class="wsr-metric-v" id="wsr-mu-sd" style="font-size:15.5px;">-</div>
-      </div>
-      <div class="wsr-metric">
-        <div class="wsr-metric-k">표준화 점수 (|Z|)</div>
-        <div class="wsr-metric-v" id="wsr-z-val">-</div>
-      </div>
-    </div>
-
-    <div class="wsr-chart-wrap">
-      <svg id="wsr-svg" viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:auto; display:block;"></svg>
-    </div>
-
-    <div class="wsr-legend">
-      <span><span class="wsr-leg-dot" style="background:#cbd5e1;"></span>평범한 범위 (우연 영역)</span>
-      <span><span class="wsr-leg-dot" style="background:#f43f5e;"></span>내 결과만큼 극단적인 꼬리 (정확 p-값)</span>
-      <span><span class="wsr-leg-dot" style="background:#0284c7; height:3px; vertical-align:middle;"></span>대표본 정규근사 곡선</span>
-    </div>
-  </div>
-
-  <!-- 5. 실전 체크리스트 -->
-  <h2>5. 실전에서 꼭 기억할 3가지 주의사항</h2>
-  <ul>
-    <li><strong>최소 6개는 모아야 합니다:</strong> 양측 5% 기준으로 데이터가 5개 이하라면, 5번을 전부 이겨도(T = 0) 우연일 확률이 2 ÷ 32 = <strong>6.25%</strong>라서 통계적으로 유의하다는 결론을 낼 수 없습니다. 최소 <strong>6개 이상</strong>(6전 전승 시 3.13%)이 필요합니다.</li>
-    <li><strong>각 데이터는 서로 독립이어야 합니다:</strong> 서로 다른 시험·유역·피험자처럼 독립된 쌍을 비교할 때 가장 정확합니다. 하루 단위 날씨·주가처럼 어제와 오늘이 강하게 이어진 연속 데이터를 그대로 넣으면 차이가 실제보다 과장될 수 있습니다.</li>
-    <li><strong>모델이 3개 이상일 때는 그대로 반복하면 안 됩니다:</strong> 두 모델만 비교할 때는 Wilcoxon 검정 하나로 끝나지만, 여러 모델 쌍을 계속 비교하면 우연히 당첨되는 ‘가짜 차이’가 늘어납니다. 이때 반드시 <strong>다중검정 보정</strong>이 필요합니다.</li>
-  </ul>
-
-  <div class="wsr-next-box">
-    <strong>👉 다음 편 예고 — ② Holm–Bonferroni 보정</strong><br />
-    Wilcoxon 검정을 여러 번 반복할 때 생기는 ‘우연한 착각’을 어떻게 똑똑하게 막아줄까요? 다음 글에서는 가장 널리 쓰이는 <strong>홈-본페로니(Holm–Bonferroni) 보정</strong>을 쉬운 예시로 알아봅니다.
-  </div>
-</article>
-
-<script>
-(function() {
-  var nSlider = document.getElementById("wsr-n");
-  var tSlider = document.getElementById("wsr-t");
-  var ccBox = document.getElementById("wsr-cc");
-  if (!nSlider || !tSlider || !ccBox) return;
-
-  var nValEl = document.getElementById("wsr-n-val");
-  var tValEl = document.getElementById("wsr-t-val");
-  var pExactEl = document.getElementById("wsr-p-exact");
-  var pNormEl = document.getElementById("wsr-p-norm");
-  var muSdEl = document.getElementById("wsr-mu-sd");
-  var zValEl = document.getElementById("wsr-z-val");
-  var verdictEl = document.getElementById("wsr-verdict");
-  var svgEl = document.getElementById("wsr-svg");
-
-  // Error function approximation (Abramowitz & Stegun 7.1.26)
-  function erf(x) {
-    var sign = x < 0 ? -1 : 1;
-    x = Math.abs(x);
-    var a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
-    var a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
-    var t = 1.0 / (1.0 + p * x);
-    var y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
-    return sign * y;
-  }
-
-  function normCdf(z) {
-    return 0.5 * (1.0 + erf(z / Math.SQRT2));
-  }
-
-  function normPdf(x, mu, sd) {
-    var u = (x - mu) / sd;
-    return Math.exp(-0.5 * u * u) / (sd * Math.sqrt(2 * Math.PI));
-  }
-
-  // Exact Wilcoxon signed-rank PMF via DP
-  function exactPmf(n) {
-    var maxSum = (n * (n + 1)) / 2;
-    var dp = new Array(maxSum + 1);
-    for (var i = 0; i <= maxSum; i++) dp[i] = 0;
-    dp[0] = 1;
-    for (var k = 1; k <= n; k++) {
-      for (var s = maxSum; s >= k; s--) {
-        dp[s] += dp[s - k];
+    <!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
+    <style>
+      #wsr-blog-post {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 36px 32px;
+        background: #ffffff;
+        border-radius: 16px;
+        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+        font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+        color: #1e293b;
+        line-height: 1.8;
+        font-size: 16px;
+        box-sizing: border-box;
       }
-    }
-    var total = Math.pow(2, n);
-    for (var j = 0; j <= maxSum; j++) {
-      dp[j] = dp[j] / total;
-    }
-    return dp;
-  }
 
-  function fmtPct(p) {
-    if (p < 0.0001) return "< 0.01%";
-    return (p * 100).toFixed(2) + "%";
-  }
+      #wsr-blog-post *,
+      #wsr-blog-post *::before,
+      #wsr-blog-post *::after {
+        box-sizing: border-box;
+      }
 
-  function render() {
-    var n = parseInt(nSlider.value, 10);
-    var S = (n * (n + 1)) / 2;
-    var maxT = Math.floor(S / 2);
-    tSlider.max = String(maxT);
-    var T = parseInt(tSlider.value, 10);
-    if (T > maxT) {
-      T = maxT;
-      tSlider.value = String(T);
-    }
+      #wsr-blog-post .wsr-badge {
+        display: inline-block;
+        background: #e0f2fe;
+        color: #0369a1;
+        font-size: 13px;
+        font-weight: 700;
+        padding: 4px 12px;
+        border-radius: 999px;
+        margin-bottom: 12px;
+        letter-spacing: -0.01em;
+      }
 
-    nValEl.textContent = n + "개 (총 등수합 " + S + ")";
-    tValEl.textContent = T + " (반대쪽 " + (S - T) + ")";
+      #wsr-blog-post h1.wsr-title {
+        font-size: 28px;
+        line-height: 1.35;
+        margin: 0 0 12px 0;
+        color: #0f172a;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
 
-    var pmf = exactPmf(n);
-    var tailProb = 0;
-    for (var w = 0; w <= T; w++) {
-      tailProb += pmf[w];
-    }
-    var pExact = Math.min(1.0, 2.0 * tailProb);
+      #wsr-blog-post .wsr-subtitle {
+        font-size: 16px;
+        color: #475569;
+        margin: 0 0 28px 0;
+      }
 
-    var mu = S / 2.0;
-    var sd = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24.0);
-    var diff = Math.abs(T - mu);
-    var cc = ccBox.checked ? 0.5 : 0.0;
-    var adj = Math.max(0.0, diff - cc);
-    var z = adj / sd;
-    var pNorm = Math.min(1.0, 2.0 * (1.0 - normCdf(z)));
+      #wsr-blog-post h2 {
+        font-size: 22px;
+        color: #0f172a;
+        margin: 42px 0 14px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #e2e8f0;
+        font-weight: 800;
+        letter-spacing: -0.015em;
+      }
 
-    pExactEl.textContent = pExact.toFixed(4) + " (" + fmtPct(pExact) + ")";
-    pNormEl.textContent = pNorm.toFixed(4) + " (" + fmtPct(pNorm) + ")";
-    muSdEl.textContent = mu.toFixed(1) + " / " + sd.toFixed(2);
-    zValEl.textContent = z.toFixed(2);
+      #wsr-blog-post h3 {
+        font-size: 18px;
+        color: #1e3a8a;
+        margin: 26px 0 10px 0;
+        font-weight: 700;
+      }
 
-    if (pExact < 0.05) {
-      verdictEl.className = "wsr-verdict sig";
-      verdictEl.textContent = "✅ 정확 p-값이 " + fmtPct(pExact) + " (5% 미만) → 우연이 아닌 통계적으로 유의한 차이가 있습니다!";
-    } else {
-      verdictEl.className = "wsr-verdict ns";
-      verdictEl.textContent = "⚖️ 정확 p-값이 " + fmtPct(pExact) + " (5% 이상) → 우연으로도 충분히 나올 수 있어 차이를 단정하기 어렵습니다.";
-    }
+      #wsr-blog-post p {
+        margin: 0 0 14px 0;
+      }
 
-    // Draw SVG chart
-    var W = 700, H = 260;
-    var padL = 44, padR = 18, padT = 18, padB = 38;
-    var plotW = W - padL - padR;
-    var plotH = H - padT - padB;
+      #wsr-blog-post ul,
+      #wsr-blog-post ol {
+        margin: 0 0 16px 0;
+        padding-left: 22px;
+      }
 
-    var maxY = normPdf(mu, mu, sd);
-    for (var i = 0; i <= S; i++) {
-      if (pmf[i] > maxY) maxY = pmf[i];
-    }
-    maxY = maxY * 1.12;
+      #wsr-blog-post li {
+        margin-bottom: 8px;
+      }
 
-    var xMin = -0.5;
-    var xMax = S + 0.5;
-    function xScale(v) {
-      return padL + ((v - xMin) / (xMax - xMin)) * plotW;
-    }
-    function yScale(v) {
-      return padT + plotH - (v / maxY) * plotH;
-    }
+      #wsr-blog-post .wsr-tldr {
+        background: linear-gradient(135deg, #f0f9ff 0%, #eff6ff 100%);
+        border: 1px solid #bae6fd;
+        border-left: 5px solid #0284c7;
+        border-radius: 12px;
+        padding: 20px 22px;
+        margin-bottom: 28px;
+      }
 
-    var parts = [];
-    // Horizontal grid lines
-    for (var g = 0; g <= 3; g++) {
-      var gyVal = (maxY * g) / 3;
-      var gy = yScale(gyVal);
-      parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#f1f5f9" stroke-width="1"/>');
-    }
+      #wsr-blog-post .wsr-tldr-title {
+        font-weight: 800;
+        color: #0369a1;
+        margin-bottom: 10px;
+        font-size: 16px;
+      }
 
-    // Bars for exact PMF
-    var barW = Math.max(1.2, (plotW / (S + 1)) * 0.84);
-    for (var k = 0; k <= S; k++) {
-      var cx = xScale(k);
-      var by = yScale(pmf[k]);
-      var bh = padT + plotH - by;
-      var isTail = (k <= T) || (k >= S - T);
-      var fill = isTail ? "#f43f5e" : "#cbd5e1";
-      parts.push('<rect x="' + (cx - barW / 2).toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + barW.toFixed(2) + '" height="' + Math.max(0.5, bh).toFixed(2) + '" fill="' + fill + '" rx="1"><title>W+ = ' + k + ' | 정확 확률: ' + (pmf[k] * 100).toFixed(2) + '%</title></rect>');
-    }
+      #wsr-blog-post .wsr-tldr ul {
+        margin: 0;
+        padding-left: 20px;
+      }
 
-    // Normal approximation curve
-    var pathPts = [];
-    var steps = 160;
-    for (var st = 0; st <= steps; st++) {
-      var xv = xMin + ((xMax - xMin) * st) / steps;
-      var yv = normPdf(xv, mu, sd);
-      pathPts.push((st === 0 ? "M" : "L") + xScale(xv).toFixed(2) + "," + yScale(yv).toFixed(2));
-    }
-    parts.push('<path d="' + pathPts.join(" ") + '" fill="none" stroke="#0284c7" stroke-width="2.5"/>');
+      #wsr-blog-post .wsr-callout {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-left: 4px solid #64748b;
+        border-radius: 10px;
+        padding: 16px 18px;
+        margin: 18px 0;
+      }
 
-    // Cutoff vertical dashed lines
-    var leftCut = T + (ccBox.checked ? 0.5 : 0);
-    var rightCut = (S - T) - (ccBox.checked ? 0.5 : 0);
-    if (leftCut <= mu) {
-      var lx = xScale(leftCut);
-      parts.push('<line x1="' + lx.toFixed(1) + '" y1="' + padT + '" x2="' + lx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,3"/>');
-    }
-    if (rightCut >= mu && T < mu) {
-      var rx = xScale(rightCut);
-      parts.push('<line x1="' + rx.toFixed(1) + '" y1="' + padT + '" x2="' + rx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,3"/>');
-    }
+      #wsr-blog-post .wsr-callout.tip {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        border-left-color: #16a34a;
+      }
 
-    // X-axis line & ticks
-    var axisY = padT + plotH;
-    parts.push('<line x1="' + padL + '" y1="' + axisY + '" x2="' + (W - padR) + '" y2="' + axisY + '" stroke="#94a3b8" stroke-width="1.2"/>');
-    var ticks = [0, Math.round(S * 0.25), Math.round(mu), Math.round(S * 0.75), S];
-    var seen = {};
-    for (var ti = 0; ti < ticks.length; ti++) {
-      var tv = ticks[ti];
-      if (seen[tv]) continue;
-      seen[tv] = true;
-      var tx = xScale(tv);
-      parts.push('<line x1="' + tx.toFixed(1) + '" y1="' + axisY + '" x2="' + tx.toFixed(1) + '" y2="' + (axisY + 5) + '" stroke="#94a3b8" stroke-width="1"/>');
-      parts.push('<text x="' + tx.toFixed(1) + '" y="' + (axisY + 19) + '" text-anchor="middle" font-size="11.5" fill="#475569">' + tv + '</text>');
-    }
-    parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">양수 등수 합 (W⁺)</text>');
-    parts.push('<text x="14" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90 14 ' + (padT + plotH / 2) + ')">확률</text>');
+      #wsr-blog-post .wsr-callout.warn {
+        background: #fffbeb;
+        border-color: #fde68a;
+        border-left-color: #d97706;
+      }
 
-    svgEl.innerHTML = parts.join("");
-  }
+      #wsr-blog-post .wsr-callout-head {
+        font-weight: 700;
+        margin-bottom: 6px;
+        color: #0f172a;
+      }
 
-  nSlider.addEventListener("input", render);
-  tSlider.addEventListener("input", render);
-  ccBox.addEventListener("change", render);
-  render();
-})();
-</script>
-<!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
+      #wsr-blog-post .wsr-table-wrap {
+        overflow-x: auto;
+        margin: 18px 0 22px;
+        border-radius: 10px;
+        border: 1px solid #e2e8f0;
+      }
 
-</div>
+      #wsr-blog-post table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14.5px;
+        background: #ffffff;
+      }
+
+      #wsr-blog-post th {
+        background: #f1f5f9;
+        color: #0f172a;
+        font-weight: 700;
+        padding: 11px 12px;
+        border-bottom: 2px solid #cbd5e1;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      #wsr-blog-post td {
+        padding: 10px 12px;
+        border-bottom: 1px solid #e2e8f0;
+        text-align: center;
+      }
+
+      #wsr-blog-post td.left,
+      #wsr-blog-post th.left {
+        text-align: left;
+      }
+
+      #wsr-blog-post tr:last-child td {
+        border-bottom: none;
+      }
+
+      #wsr-blog-post tr.wsr-row-pos {
+        background: #f0f9ff;
+      }
+
+      #wsr-blog-post tr.wsr-row-neg {
+        background: #fff1f2;
+      }
+
+      #wsr-blog-post .wsr-pill-pos {
+        display: inline-block;
+        background: #dbeafe;
+        color: #1d4ed8;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 13.5px;
+      }
+
+      #wsr-blog-post .wsr-pill-neg {
+        display: inline-block;
+        background: #ffe4e6;
+        color: #be123c;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 13.5px;
+      }
+
+      #wsr-blog-post .wsr-figure {
+        margin: 22px 0;
+        padding: 18px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        text-align: center;
+      }
+
+      #wsr-blog-post .wsr-figure svg {
+        max-width: 100%;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+
+      #wsr-blog-post .wsr-caption {
+        font-size: 13.5px;
+        color: #64748b;
+        margin-top: 10px;
+      }
+
+      #wsr-blog-post .wsr-step-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 18px 20px;
+        margin: 14px 0;
+        background: #ffffff;
+      }
+
+      #wsr-blog-post .wsr-step-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+
+      #wsr-blog-post .wsr-step-num {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #0284c7;
+        color: #ffffff;
+        font-weight: 800;
+        font-size: 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      #wsr-blog-post .wsr-step-title {
+        font-weight: 700;
+        font-size: 16.5px;
+        color: #0f172a;
+      }
+
+      /* Math formula styling without MathJax */
+      #wsr-blog-post .wsr-formula-box {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin: 16px 0;
+        text-align: center;
+        font-size: 17px;
+        color: #0f172a;
+        overflow-x: auto;
+      }
+
+      #wsr-blog-post .wsr-frac {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        vertical-align: middle;
+        margin: 0 4px;
+        line-height: 1.2;
+      }
+
+      #wsr-blog-post .wsr-frac .num {
+        border-bottom: 1.5px solid #0f172a;
+        padding: 0 6px 3px;
+      }
+
+      #wsr-blog-post .wsr-frac .den {
+        padding: 3px 6px 0;
+      }
+
+      #wsr-blog-post .wsr-sqrt {
+        display: inline-flex;
+        align-items: center;
+        vertical-align: middle;
+      }
+
+      #wsr-blog-post .wsr-sqrt-rad {
+        font-size: 1.35em;
+        line-height: 1;
+        margin-right: 1px;
+      }
+
+      #wsr-blog-post .wsr-sqrt-body {
+        border-top: 1.5px solid #0f172a;
+        padding: 3px 4px 0;
+      }
+
+      #wsr-blog-post .wsr-formula-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 14px;
+        margin: 16px 0 22px;
+      }
+
+      #wsr-blog-post .wsr-mini-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 16px;
+      }
+
+      #wsr-blog-post .wsr-mini-card-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: #0369a1;
+        margin-bottom: 6px;
+      }
+
+      #wsr-blog-post .wsr-mini-card-desc {
+        font-size: 13.5px;
+        color: #475569;
+        margin-top: 8px;
+        line-height: 1.55;
+      }
+
+      /* Interactive Simulator Styles */
+      #wsr-blog-post .wsr-sim-box {
+        background: #ffffff;
+        border: 2px solid #bae6fd;
+        border-radius: 14px;
+        padding: 22px;
+        margin: 24px 0;
+        box-shadow: 0 4px 16px rgba(2, 132, 199, 0.07);
+      }
+
+      #wsr-blog-post .wsr-sim-title {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 6px 0;
+      }
+
+      #wsr-blog-post .wsr-sim-sub {
+        font-size: 14px;
+        color: #475569;
+        margin: 0 0 18px 0;
+      }
+
+      #wsr-blog-post .wsr-controls {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 16px;
+        background: #f8fafc;
+        padding: 16px;
+        border-radius: 10px;
+        margin-bottom: 18px;
+        border: 1px solid #e2e8f0;
+      }
+
+      #wsr-blog-post .wsr-ctrl-item label {
+        display: flex;
+        justify-content: space-between;
+        font-size: 14px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 6px;
+      }
+
+      #wsr-blog-post .wsr-ctrl-val {
+        color: #0284c7;
+        font-weight: 800;
+      }
+
+      #wsr-blog-post .wsr-ctrl-item input[type="range"] {
+        width: 100%;
+        accent-color: #0284c7;
+        cursor: pointer;
+      }
+
+      #wsr-blog-post .wsr-check-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #334155;
+        padding-top: 8px;
+        cursor: pointer;
+      }
+
+      #wsr-blog-post .wsr-check-row input {
+        width: 17px;
+        height: 17px;
+        accent-color: #0284c7;
+        cursor: pointer;
+      }
+
+      #wsr-blog-post .wsr-metrics {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      #wsr-blog-post .wsr-metric {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px;
+        text-align: center;
+      }
+
+      #wsr-blog-post .wsr-metric-k {
+        font-size: 12.5px;
+        color: #64748b;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      #wsr-blog-post .wsr-metric-v {
+        font-size: 18px;
+        font-weight: 800;
+        color: #0f172a;
+      }
+
+      #wsr-blog-post .wsr-verdict {
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 14.5px;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 16px;
+      }
+
+      #wsr-blog-post .wsr-verdict.sig {
+        background: #dcfce7;
+        color: #166534;
+        border: 1px solid #86efac;
+      }
+
+      #wsr-blog-post .wsr-verdict.ns {
+        background: #f1f5f9;
+        color: #334155;
+        border: 1px solid #cbd5e1;
+      }
+
+      #wsr-blog-post .wsr-chart-wrap {
+        width: 100%;
+        overflow: hidden;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 6px 4px;
+      }
+
+      #wsr-blog-post .wsr-legend {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 16px;
+        font-size: 12.5px;
+        color: #475569;
+        margin-top: 8px;
+      }
+
+      #wsr-blog-post .wsr-leg-dot {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 3px;
+        vertical-align: middle;
+        margin-right: 5px;
+      }
+
+      #wsr-blog-post .wsr-next-box {
+        margin-top: 36px;
+        padding: 18px 20px;
+        background: #f8fafc;
+        border: 1px dashed #94a3b8;
+        border-radius: 12px;
+        font-size: 14.5px;
+        color: #334155;
+      }
+
+      @media (max-width: 600px) {
+        #wsr-blog-post {
+          padding: 22px 16px;
+          border-radius: 10px;
+          font-size: 15px;
+        }
+
+        #wsr-blog-post h1.wsr-title {
+          font-size: 22px;
+        }
+
+        #wsr-blog-post h2 {
+          font-size: 19px;
+        }
+      }
+    </style>
+
+    <article id="wsr-blog-post">
+      <span class="wsr-badge">쉬운 통계 시리즈 ①</span>
+      <h1 class="wsr-title">Wilcoxon 부호순위 검정(Wilcoxon Signed-Rank Test) 완전 쉽게 이해하기</h1>
+      <p class="wsr-subtitle">극단적인 점수 하나에 흔들리지 않고, 두 모델이나 전·후 결과를 공정하게 비교하는 방법</p>
+
+      <!-- 3줄 요약 -->
+      <div class="wsr-tldr">
+        <div class="wsr-tldr-title">📌 한눈에 보는 3줄 요약</div>
+        <ul>
+          <li><strong>언제 쓰나요?</strong> 같은 시험(또는 같은 대상)에서 <strong>두 방법(A vs B)의 점수 차이</strong>가 우연인지 진짜 실력 차이인지 확인할 때
+            씁니다.</li>
+          <li><strong>왜 좋나요?</strong> 점수 차이의 원값 대신 <strong>‘차이의 등수(순위)’</strong>를 쓰기 때문에, 유독 점수 하나가 크게 튀는 이상치(극단값)에 휘둘리지
+            않습니다.</li>
+          <li><strong>어떻게 판정하나요?</strong> A가 이긴 등수 합(W<sup>+</sup>)과 B가 이긴 등수 합(W<sup>−</sup>)이 <strong>한쪽으로 크게
+              기울면</strong> 진짜 차이가 있다고 판정합니다.</li>
+        </ul>
+      </div>
+
+      <!-- 1. 필요성 -->
+      <h2>1. 왜 필요할까? (그냥 평균 비교하면 안 되나요?)</h2>
+      <p>
+        우리가 새로 만든 <strong>모델 A</strong>와 기존 <strong>모델 B</strong>를 똑같은 7번의 테스트에서 비교했다고 해 봅시다.
+        보통은 “점수 차이의 평균(대응표본 t-검정)”을 먼저 떠올립니다. 하지만 <strong>평균은 이상치(유독 튀는 값 하나)에 너무 약하다</strong>는 치명적인 단점이 있습니다.
+      </p>
+
+      <div class="wsr-callout warn">
+        <div class="wsr-callout-head">💡 평균의 함정 예시 (7번 테스트 결과: A 점수 − B 점수)</div>
+        <p style="margin-bottom:8px;">
+          모델 A가 6번의 테스트에서는 모두 모델 B를 깔끔하게 이겼습니다(<strong>+2, +3, +2, +4, +3, +2점</strong>).
+          그런데 딱 1번의 테스트에서 데이터 오류 때문에 크게 졌습니다(<strong>−35점</strong>).
+        </p>
+        <p style="margin-bottom:0;">
+          이때 단순 평균 차이는 <strong>−2.71점</strong>이 되어 “모델 B가 더 낫다”는 엉뚱한 결론을 내립니다.
+          단 하나의 극단값이 나머지 6번의 승리를 전부 덮어버렸기 때문입니다.
+        </p>
+      </div>
+
+      <p>
+        반대로 “몇 번 이겼는지(승패 횟수만 세는 부호 검정)”만 보면 이상치에는 안전하지만, <strong>1점 차 신승</strong>과 <strong>40점 차 대승</strong>을 똑같이 취급해
+        아까운 정보를 너무 많이 버립니다.
+      </p>
+      <p>
+        이 두 방법의 장점만 쏙 뽑아낸 절충안이 바로 <strong>Wilcoxon 부호순위 검정</strong>입니다.
+        차이가 큰지 작은지는 <strong>‘등수’</strong>로 살리면서, 아무리 큰 극단값이 나와도 <strong>‘꼴찌/1등 한 칸’</strong> 이상으로는 영향력을 키우지 못하게 막아줍니다.
+      </p>
+
+      <!-- SVG Figure 1: 3-way comparison -->
+      <div class="wsr-figure">
+        <svg viewBox="0 0 720 205" xmlns="http://www.w3.org/2000/svg" role="img"
+          aria-label="평균 비교, 승패만 세기, Wilcoxon 부호순위 검정의 차이 비교">
+          <!-- Card 1 -->
+          <rect x="8" y="10" width="224" height="185" rx="12" fill="#fff1f2" stroke="#fda4af" stroke-width="1.5" />
+          <text x="120" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#9f1239">① 평균 비교
+            (t-검정)</text>
+          <text x="120" y="60" text-anchor="middle" font-size="12.5" fill="#be123c">점수 차이를 그대로 더함</text>
+          <rect x="26" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#fecdd3" />
+          <text x="120" y="96" text-anchor="middle" font-size="12.5" fill="#334155">+2, +3, +4 … 그리고 <tspan
+              font-weight="800" fill="#e11d48">-35!</tspan></text>
+          <text x="120" y="113" text-anchor="middle" font-size="11.5" fill="#e11d48">극단값 하나가 평균을 지배</text>
+          <text x="120" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#881337">장점: 정보 손실
+            없음</text>
+          <text x="120" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#be123c">단점: 이상치·비정규 분포에
+            취약</text>
+
+          <!-- Card 2 -->
+          <rect x="248" y="10" width="224" height="185" rx="12" fill="#fefce8" stroke="#fde047" stroke-width="1.5" />
+          <text x="360" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#854d0e">② 승패만 세기 (부호
+            검정)</text>
+          <text x="360" y="60" text-anchor="middle" font-size="12.5" fill="#a16207">+, − 부호 개수만 셈</text>
+          <rect x="266" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#fef08a" />
+          <text x="360" y="96" text-anchor="middle" font-size="13" fill="#334155">승, 승, 승, 승, 승, 승, 패</text>
+          <text x="360" y="113" text-anchor="middle" font-size="11.5" fill="#a16207">1점 차이나 40점 차이나 똑같이 1승</text>
+          <text x="360" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#713f12">장점: 이상치에 매우
+            강함</text>
+          <text x="360" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">단점: 차이 크기를 버려
+            둔감함</text>
+
+          <!-- Card 3 -->
+          <rect x="488" y="10" width="224" height="185" rx="12" fill="#f0f9ff" stroke="#38bdf8" stroke-width="2" />
+          <text x="600" y="38" text-anchor="middle" font-size="15" font-weight="800" fill="#0369a1">③ Wilcoxon 부호순위
+            검정</text>
+          <text x="600" y="60" text-anchor="middle" font-size="12.5" fill="#0284c7">차이 크기(등수) + 부호</text>
+          <rect x="506" y="76" width="188" height="44" rx="8" fill="#ffffff" stroke="#bae6fd" />
+          <text x="600" y="96" text-anchor="middle" font-size="12.5" fill="#0f172a">작은 차이→1등 · 큰 차이→7등</text>
+          <text x="600" y="113" text-anchor="middle" font-size="11.5" fill="#0284c7">이상치도 최대 7등으로 영향 제한</text>
+          <text x="600" y="148" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">장점: 이상치에 강하고
+            정확함</text>
+          <text x="600" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0284c7">추천: 소표본·모델 비교
+            표준</text>
+        </svg>
+        <div class="wsr-caption">그림 1. 평균 비교(t-검정), 승패만 세기(부호 검정), Wilcoxon 부호순위 검정의 핵심 차이</div>
+      </div>
+
+      <!-- 2. 개념 -->
+      <h2>2. 핵심 개념: ‘등수 저울’로 균형 재기</h2>
+      <p>
+        Wilcoxon 검정의 원리는 <strong>시소(저울)</strong>를 떠올리면 단번에 이해됩니다.
+      </p>
+      <ol>
+        <li>각 테스트에서 나온 점수 차이의 크기(절댓값)를 보고 <strong>작은 차이부터 1등, 2등, 3등…</strong> 번호표를 붙입니다.</li>
+        <li>이제 <strong>모델 A가 이긴(+) 번호표</strong>는 왼쪽 접시에, <strong>모델 B가 이긴(−) 번호표</strong>는 오른쪽 접시에 올립니다.</li>
+        <li>왼쪽 접시 합계를 <strong>W<sup>+</sup></strong>, 오른쪽 접시 합계를 <strong>W<sup>−</sup></strong>라고 부릅니다.</li>
+      </ol>
+
+      <p>
+        만약 두 모델의 실력이 정말 똑같다면 어떻게 될까요? 우연히 A가 이길 때도 있고 B가 이길 때도 있으니, <strong>W<sup>+</sup>와 W<sup>−</sup>의 무게가 비슷하게
+          균형</strong>을 이룰 것입니다.
+        반대로 한쪽 접시가 압도적으로 무겁고 다른 쪽이 거의 비어 있다면, “이건 단순한 운이 아니라 진짜 실력 차이다!”라고 판단할 수 있습니다.
+      </p>
+
+      <!-- SVG Figure 2: Seesaw balance -->
+      <div class="wsr-figure">
+        <svg viewBox="0 0 680 195" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="양수 순위합과 음수 순위합의 저울 균형 비교">
+          <!-- Left panel: Equal -->
+          <text x="165" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#475569">실력이 비슷할 때
+            (우연)</text>
+          <!-- Fulcrum -->
+          <polygon points="165,135 148,165 182,165" fill="#94a3b8" />
+          <!-- Beam level -->
+          <line x1="60" y1="133" x2="270" y2="133" stroke="#334155" stroke-width="5" stroke-linecap="round" />
+          <!-- Left weight -->
+          <rect x="68" y="88" width="66" height="42" rx="8" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.5" />
+          <text x="101" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">W⁺ (A 승)</text>
+          <text x="101" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">약 14</text>
+          <!-- Right weight -->
+          <rect x="196" y="88" width="66" height="42" rx="8" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.5" />
+          <text x="229" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">W⁻ (B 승)</text>
+          <text x="229" y="122" text-anchor="middle" font-size="13" font-weight="800" fill="#881337">약 14</text>
+          <text x="165" y="185" text-anchor="middle" font-size="12.5" fill="#64748b">양쪽 합이 비슷 → 차이 없음</text>
+
+          <!-- Divider -->
+          <line x1="340" y1="20" x2="340" y2="180" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="5,5" />
+
+          <!-- Right panel: Tilted -->
+          <text x="515" y="24" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">모델 A가 확실히 우수할
+            때</text>
+          <!-- Fulcrum -->
+          <polygon points="515,135 498,165 532,165" fill="#0284c7" />
+          <!-- Beam tilted down on left -->
+          <line x1="412" y1="152" x2="618" y2="112" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+          <!-- Heavy left weight -->
+          <rect x="412" y="96" width="84" height="52" rx="8" fill="#bfdbfe" stroke="#2563eb" stroke-width="2" />
+          <text x="454" y="117" text-anchor="middle" font-size="12.5" font-weight="800" fill="#1d4ed8">W⁺ (A 승)</text>
+          <text x="454" y="137" text-anchor="middle" font-size="16" font-weight="800" fill="#1e3a8a">27</text>
+          <!-- Tiny right weight -->
+          <rect x="556" y="76" width="60" height="34" rx="8" fill="#ffe4e6" stroke="#f43f5e" stroke-width="1.5" />
+          <text x="586" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#be123c">W⁻ (B 승)</text>
+          <text x="586" y="105" text-anchor="middle" font-size="13" font-weight="800" fill="#881337">1</text>
+          <text x="515" y="185" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">한쪽으로 크게 기욺 → 진짜
+            차이!</text>
+        </svg>
+        <div class="wsr-caption">그림 2. W⁺와 W⁻가 균형을 이루면 ‘우연’, 한쪽으로 극단적으로 기울면 ‘진짜 차이’로 판정</div>
+      </div>
+
+      <!-- 3. 적용 방법 -->
+      <h2>3. 적용 방법: 7번 시험 예시로 직접 계산해 보기</h2>
+      <p>
+        실제 숫자로 한 번만 따라 해 보면 원리가 완전히 머리에 들어옵니다.
+        모델 A와 모델 B가 같은 7개 시험을 치러 아래와 같은 점수 차이(<strong>A 점수 − B 점수</strong>)가 나왔다고 합시다.
+      </p>
+
+      <div class="wsr-step-card">
+        <div class="wsr-step-header">
+          <span class="wsr-step-num">1</span>
+          <span class="wsr-step-title">차이 구하기 &amp; 0(무승부) 제외하기</span>
+        </div>
+        <p style="margin-bottom:0;">
+          7개 시험의 점수 차이는 <strong>−1, +3, +4, +7, +10, +15, +40</strong>입니다.
+          만약 차이가 정확히 <strong>0(무승부)</strong>인 시험이 있다면, 기본 방식에서는 순위 계산에서 빼고 남은 개수만 유효 데이터 수(<em>n</em>)로 셉니다. 여기서는 0이
+          없으므로 <strong>n = 7</strong>입니다.
+        </p>
+      </div>
+
+      <div class="wsr-step-card">
+        <div class="wsr-step-header">
+          <span class="wsr-step-num">2</span>
+          <span class="wsr-step-title">부호를 떼고 ‘차이 크기’가 작은 순서대로 등수 매기기</span>
+        </div>
+        <p>
+          +, − 부호를 잠시 무시하고 숫자 크기(절댓값)만 비교해 <strong>가장 작은 차이부터 1등~7등</strong>을 매깁니다.
+          7번 시험의 <strong>+40</strong>은 엄청 큰 값이지만, 순위표에서는 그저 <strong>7등 한 칸</strong>만 차지합니다!
+          <em>(참고: 크기가 똑같은 동점이 있으면 해당 등수들의 평균을 나눠 갖습니다. 예: 2등과 3등이 같으면 둘 다 2.5등)</em>
+        </p>
+
+        <div class="wsr-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>시험 번호</th>
+                <th>점수 차이 (A − B)</th>
+                <th>차이 크기 (절댓값)</th>
+                <th>작은 순 등수</th>
+                <th>부호 복원 결과</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="wsr-row-neg">
+                <td>시험 1</td>
+                <td><strong>−1</strong></td>
+                <td>1</td>
+                <td>1등</td>
+                <td><span class="wsr-pill-neg">−1 (B 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 2</td>
+                <td><strong>+3</strong></td>
+                <td>3</td>
+                <td>2등</td>
+                <td><span class="wsr-pill-pos">+2 (A 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 3</td>
+                <td><strong>+4</strong></td>
+                <td>4</td>
+                <td>3등</td>
+                <td><span class="wsr-pill-pos">+3 (A 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 4</td>
+                <td><strong>+7</strong></td>
+                <td>7</td>
+                <td>4등</td>
+                <td><span class="wsr-pill-pos">+4 (A 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 5</td>
+                <td><strong>+10</strong></td>
+                <td>10</td>
+                <td>5등</td>
+                <td><span class="wsr-pill-pos">+5 (A 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 6</td>
+                <td><strong>+15</strong></td>
+                <td>15</td>
+                <td>6등</td>
+                <td><span class="wsr-pill-pos">+6 (A 승)</span></td>
+              </tr>
+              <tr class="wsr-row-pos">
+                <td>시험 7</td>
+                <td><strong>+40</strong> (큰 차이)</td>
+                <td>40</td>
+                <td>7등</td>
+                <td><span class="wsr-pill-pos">+7 (A 승)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="wsr-step-card">
+        <div class="wsr-step-header">
+          <span class="wsr-step-num">3</span>
+          <span class="wsr-step-title">양수 등수 합(W<sup>+</sup>)과 음수 등수 합(W<sup>−</sup>) 구하기</span>
+        </div>
+        <ul style="margin-bottom:8px;">
+          <li><strong>A가 이긴 등수 합 (W<sup>+</sup>):</strong> 2 + 3 + 4 + 5 + 6 + 7 = <strong>27</strong></li>
+          <li><strong>B가 이긴 등수 합 (W<sup>−</sup>):</strong> <strong>1</strong></li>
+          <li><strong>검산:</strong> 27 + 1 = <strong>28</strong> (1부터 7까지 합 7 × 8 ÷ 2 = 28과 정확히 일치!)</li>
+        </ul>
+        <p style="margin-bottom:0;">
+          보통 둘 중 더 작은 값을 대표 점수 <strong>T</strong>로 씁니다. 여기서는 <strong>T = min(27, 1) = 1</strong>입니다.
+          T가 0에 가까울수록 한쪽이 압도적으로 이겼다는 뜻입니다.
+        </p>
+      </div>
+
+      <div class="wsr-step-card">
+        <div class="wsr-step-header">
+          <span class="wsr-step-num">4</span>
+          <span class="wsr-step-title">이게 순전히 우연일 확률(p-값) 계산하기</span>
+        </div>
+        <p>
+          만약 A와 B의 실력이 똑같다면, 1등~7등 번호표마다 동전을 던져 앞면(+)·뒷면(−)이 나올 확률이 반반(50%)입니다.
+          동전을 7번 던질 때 나올 수 있는 전체 경우의 수는 <strong>2<sup>7</sup> = 128가지</strong>입니다.
+        </p>
+        <p>
+          이 128가지 중에서 한쪽 접시 합계가 우리 결과(<strong>1 이하</strong>)만큼이나 극단적으로 작아지는 경우는 딱 <strong>2가지</strong>뿐입니다.
+        </p>
+        <ul>
+          <li>아무 번호표도 못 받는 경우 (합 = 0) → 1가지</li>
+          <li>1등 번호표 딱 하나만 받는 경우 (합 = 1) → 1가지</li>
+        </ul>
+        <p style="margin-bottom:0;">
+          A가 압도하는 쪽(W<sup>−</sup> ≤ 1)과 반대로 B가 압도하는 쪽(W<sup>+</sup> ≤ 1)을 모두 따지는 양측 검정을 적용하면:
+        </p>
+        <div class="wsr-formula-box">
+          우연일 확률 (p-값) &nbsp;=&nbsp; 2 ×
+          <span class="wsr-frac"><span class="num">2가지</span><span class="den">128가지</span></span>
+          &nbsp;=&nbsp;
+          <span class="wsr-frac"><span class="num">4</span><span class="den">128</span></span>
+          &nbsp;=&nbsp; <strong>0.03125 (약 3.13%)</strong>
+        </div>
+        <p style="margin-bottom:0;">
+          보통 기준선인 <strong>5%(0.05)</strong>보다 작습니다! 따라서 <strong>“모델 A가 모델 B보다 통계적으로 확실히 우수하다”</strong>고 결론 내릴 수 있습니다.
+        </p>
+      </div>
+
+      <!-- 4. 큰 표본 정규근사 -->
+      <h2>4. 데이터가 많아지면? — 큰 표본 정규근사 쉽게 이해하기</h2>
+      <p>
+        앞에서는 데이터가 7개라서 전체 경우의 수가 128가지뿐이었지만, 데이터가 <strong>20~25개 이상</strong>으로 늘어나면 2<sup>25</sup> = 3,355만 가지가 넘어 일일이
+        세기 어려워집니다.
+        다행히 데이터가 많아지면 등수 합(W<sup>+</sup>)이 나올 수 있는 분포 모양이 우리가 잘 아는 매끈한 <strong>종 모양(정규분포)</strong>에 아주 가까워집니다.
+      </p>
+      <p>
+        그래서 일일이 경우의 수를 세는 대신, <strong>종 모양의 중심(평균)</strong>과 <strong>퍼진 정도(표준편차)</strong> 공식만 알면 바로 p-값을 구할 수 있습니다. 이를
+        <strong>대표본 정규근사</strong>라고 합니다.
+      </p>
+
+      <div class="wsr-formula-grid">
+        <div class="wsr-mini-card">
+          <div class="wsr-mini-card-label">① 기대 평균 (μ)</div>
+          <div style="font-size:17px; text-align:center; padding:6px 0;">
+            μ &nbsp;=&nbsp;
+            <span class="wsr-frac"><span class="num">n(n + 1)</span><span class="den">4</span></span>
+          </div>
+          <div class="wsr-mini-card-desc">
+            전체 등수 합 n(n+1)/2의 <strong>딱 절반</strong>입니다. 실력이 같다면 W<sup>+</sup>가 이 값 근처에 모입니다.
+          </div>
+        </div>
+
+        <div class="wsr-mini-card">
+          <div class="wsr-mini-card-label">② 표준편차 (σ)</div>
+          <div style="font-size:16px; text-align:center; padding:6px 0;">
+            σ &nbsp;=&nbsp;
+            <span class="wsr-sqrt">
+              <span class="wsr-sqrt-rad">√</span>
+              <span class="wsr-sqrt-body">
+                <span class="wsr-frac"><span class="num">n(n + 1)(2n + 1)</span><span class="den">24</span></span>
+              </span>
+            </span>
+          </div>
+          <div class="wsr-mini-card-desc">
+            우연에 의해 W<sup>+</sup>가 평균 주변에서 보통 <strong>어느 정도 폭으로 흔들리는지</strong>를 뜻합니다.
+          </div>
+        </div>
+
+        <div class="wsr-mini-card">
+          <div class="wsr-mini-card-label">③ 표준화 점수 (Z)</div>
+          <div style="font-size:17px; text-align:center; padding:6px 0;">
+            Z &nbsp;=&nbsp;
+            <span class="wsr-frac"><span class="num">W<sup>+</sup> − μ</span><span class="den">σ</span></span>
+          </div>
+          <div class="wsr-mini-card-desc">
+            내 점수가 평균에서 <strong>표준편차 몇 칸이나 떨어져 있는지</strong> 재는 자입니다. |Z|가 <strong>1.96</strong>을 넘으면 5% 기준 통과!
+          </div>
+        </div>
+      </div>
+
+      <h3>숫자로 확인해 보기 (데이터 n = 20개일 때)</h3>
+      <p>
+        20개 시험에서 전체 등수 합은 20 × 21 ÷ 2 = <strong>210</strong>이고, 모델 A의 등수 합이 <strong>W<sup>+</sup> = 160</strong>(B는
+        W<sup>−</sup> = 50)으로 나왔다고 합시다.
+      </p>
+      <ul>
+        <li><strong>평균(μ):</strong> 210 ÷ 2 = <strong>105</strong> (둘이 실력이 같았다면 105점 근처였을 것)</li>
+        <li><strong>표준편차(σ):</strong> √(20 × 21 × 41 ÷ 24) = √717.5 ≈ <strong>26.79</strong></li>
+        <li><strong>Z 점수:</strong> (160 − 105) ÷ 26.79 ≈ <strong>2.05</strong></li>
+        <li><strong>판정:</strong> 2.05는 5% 기준선인 <strong>1.96을 넘었습니다!</strong> (p ≈ 0.040, 즉 4.0% &lt; 5% → 진짜 차이 있음)</li>
+      </ul>
+
+      <div class="wsr-callout tip">
+        <div class="wsr-callout-head">🔧 실전에서 자주 만나는 미세 보정 2가지 (이름만 알아두세요)</div>
+        <ul style="margin-bottom:0;">
+          <li><strong>연속성 보정(±0.5):</strong> 등수 합은 1, 2, 3처럼 딱딱 끊어지는 정수인데 종 모양 곡선은 부드럽게 이어져 있어, 오차를 줄이려고 분자에서
+            <strong>0.5만큼 살짝 빼주는 보정</strong>(|W<sup>+</sup> − μ| − 0.5)입니다. 위 예시에서는 Z ≈ 2.03(p ≈ 4.2%)이 됩니다.</li>
+          <li><strong>동점 보정(Tie correction):</strong> 차이 크기가 똑같은 시험들이 여럿 있어 평균 등수(예: 2.5등)를 나눠 가졌다면, 퍼진 폭(분산)이 약간 줄어듭니다.
+            통계 프로그램(Python·R)이 자동으로 동점 개수만큼 분산을 줄여 계산해 줍니다.</li>
+        </ul>
+      </div>
+
+      <!-- Interactive Simulator -->
+      <div class="wsr-sim-box" id="wsr-sim">
+        <div class="wsr-sim-title">🧪 직접 만져보는 Wilcoxon 분포 &amp; 정규근사 체험기</div>
+        <p class="wsr-sim-sub">
+          데이터 개수(n)와 작은 쪽 순위합(T)을 움직여 보세요. 데이터가 커질수록 막대그래프(정확 분포)가 파란 곡선(정규근사)과 얼마나 똑같아지는지 바로 확인할 수 있습니다.
+        </p>
+
+        <div class="wsr-controls">
+          <div class="wsr-ctrl-item">
+            <label for="wsr-n">
+              <span>데이터 개수 (n)</span>
+              <span class="wsr-ctrl-val" id="wsr-n-val">7개</span>
+            </label>
+            <input type="range" id="wsr-n" min="6" max="30" step="1" value="7" />
+          </div>
+
+          <div class="wsr-ctrl-item">
+            <label for="wsr-t">
+              <span>작은 쪽 순위합 (T)</span>
+              <span class="wsr-ctrl-val" id="wsr-t-val">1</span>
+            </label>
+            <input type="range" id="wsr-t" min="0" max="14" step="1" value="1" />
+          </div>
+
+          <div class="wsr-ctrl-item" style="display:flex; flex-direction:column; justify-content:center;">
+            <label class="wsr-check-row" for="wsr-cc">
+              <input type="checkbox" id="wsr-cc" checked />
+              <span>연속성 보정(0.5) 적용</span>
+            </label>
+            <div style="font-size:12px; color:#64748b; margin-top:4px;">체크 시 정규근사가 정확 p-값에 더 가까워집니다.</div>
+          </div>
+        </div>
+
+        <div id="wsr-verdict" class="wsr-verdict sig"></div>
+
+        <div class="wsr-metrics">
+          <div class="wsr-metric">
+            <div class="wsr-metric-k">정확 p-값 (양측)</div>
+            <div class="wsr-metric-v" id="wsr-p-exact">-</div>
+          </div>
+          <div class="wsr-metric">
+            <div class="wsr-metric-k">정규근사 p-값</div>
+            <div class="wsr-metric-v" id="wsr-p-norm">-</div>
+          </div>
+          <div class="wsr-metric">
+            <div class="wsr-metric-k">기대 평균 (μ) / 표준편차 (σ)</div>
+            <div class="wsr-metric-v" id="wsr-mu-sd" style="font-size:15.5px;">-</div>
+          </div>
+          <div class="wsr-metric">
+            <div class="wsr-metric-k">표준화 점수 (|Z|)</div>
+            <div class="wsr-metric-v" id="wsr-z-val">-</div>
+          </div>
+        </div>
+
+        <div class="wsr-chart-wrap">
+          <svg id="wsr-svg" viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg"
+            style="width:100%; height:auto; display:block;"></svg>
+        </div>
+
+        <div class="wsr-legend">
+          <span><span class="wsr-leg-dot" style="background:#cbd5e1;"></span>평범한 범위 (우연 영역)</span>
+          <span><span class="wsr-leg-dot" style="background:#f43f5e;"></span>내 결과만큼 극단적인 꼬리 (정확 p-값)</span>
+          <span><span class="wsr-leg-dot" style="background:#0284c7; height:3px; vertical-align:middle;"></span>대표본 정규근사
+            곡선</span>
+        </div>
+      </div>
+
+      <!-- 5. 실전 체크리스트 -->
+      <h2>5. 실전에서 꼭 기억할 3가지 주의사항</h2>
+      <ul>
+        <li><strong>최소 6개는 모아야 합니다:</strong> 양측 5% 기준으로 데이터가 5개 이하라면, 5번을 전부 이겨도(T = 0) 우연일 확률이 2 ÷ 32 =
+          <strong>6.25%</strong>라서 통계적으로 유의하다는 결론을 낼 수 없습니다. 최소 <strong>6개 이상</strong>(6전 전승 시 3.13%)이 필요합니다.</li>
+        <li><strong>각 데이터는 서로 독립이어야 합니다:</strong> 서로 다른 시험·유역·피험자처럼 독립된 쌍을 비교할 때 가장 정확합니다. 하루 단위 날씨·주가처럼 어제와 오늘이 강하게 이어진
+          연속 데이터를 그대로 넣으면 차이가 실제보다 과장될 수 있습니다.</li>
+        <li><strong>모델이 3개 이상일 때는 그대로 반복하면 안 됩니다:</strong> 두 모델만 비교할 때는 Wilcoxon 검정 하나로 끝나지만, 여러 모델 쌍을 계속 비교하면 우연히 당첨되는
+          ‘가짜 차이’가 늘어납니다. 이때 반드시 <strong>다중검정 보정</strong>이 필요합니다.</li>
+      </ul>
+
+      <div class="wsr-next-box">
+        <strong>👉 다음 편 예고 — ② Holm–Bonferroni 보정</strong><br />
+        Wilcoxon 검정을 여러 번 반복할 때 생기는 ‘우연한 착각’을 어떻게 똑똑하게 막아줄까요? 다음 글에서는 가장 널리 쓰이는 <strong>홈-본페로니(Holm–Bonferroni)
+          보정</strong>을 쉬운 예시로 알아봅니다.
+      </div>
+    </article>
+
+    <script>
+      (function () {
+        var nSlider = document.getElementById("wsr-n");
+        var tSlider = document.getElementById("wsr-t");
+        var ccBox = document.getElementById("wsr-cc");
+        if (!nSlider || !tSlider || !ccBox) return;
+
+        var nValEl = document.getElementById("wsr-n-val");
+        var tValEl = document.getElementById("wsr-t-val");
+        var pExactEl = document.getElementById("wsr-p-exact");
+        var pNormEl = document.getElementById("wsr-p-norm");
+        var muSdEl = document.getElementById("wsr-mu-sd");
+        var zValEl = document.getElementById("wsr-z-val");
+        var verdictEl = document.getElementById("wsr-verdict");
+        var svgEl = document.getElementById("wsr-svg");
+
+        // Error function approximation (Abramowitz & Stegun 7.1.26)
+        function erf(x) {
+          var sign = x < 0 ? -1 : 1;
+          x = Math.abs(x);
+          var a1 = 0.254829592, a2 = -0.284496736, a3 = 1.421413741;
+          var a4 = -1.453152027, a5 = 1.061405429, p = 0.3275911;
+          var t = 1.0 / (1.0 + p * x);
+          var y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+          return sign * y;
+        }
+
+        function normCdf(z) {
+          return 0.5 * (1.0 + erf(z / Math.SQRT2));
+        }
+
+        function normPdf(x, mu, sd) {
+          var u = (x - mu) / sd;
+          return Math.exp(-0.5 * u * u) / (sd * Math.sqrt(2 * Math.PI));
+        }
+
+        // Exact Wilcoxon signed-rank PMF via DP
+        function exactPmf(n) {
+          var maxSum = (n * (n + 1)) / 2;
+          var dp = new Array(maxSum + 1);
+          for (var i = 0; i <= maxSum; i++) dp[i] = 0;
+          dp[0] = 1;
+          for (var k = 1; k <= n; k++) {
+            for (var s = maxSum; s >= k; s--) {
+              dp[s] += dp[s - k];
+            }
+          }
+          var total = Math.pow(2, n);
+          for (var j = 0; j <= maxSum; j++) {
+            dp[j] = dp[j] / total;
+          }
+          return dp;
+        }
+
+        function fmtPct(p) {
+          if (p < 0.0001) return "< 0.01%";
+          return (p * 100).toFixed(2) + "%";
+        }
+
+        function render() {
+          var n = parseInt(nSlider.value, 10);
+          var S = (n * (n + 1)) / 2;
+          var maxT = Math.floor(S / 2);
+          tSlider.max = String(maxT);
+          var T = parseInt(tSlider.value, 10);
+          if (T > maxT) {
+            T = maxT;
+            tSlider.value = String(T);
+          }
+
+          nValEl.textContent = n + "개 (총 등수합 " + S + ")";
+          tValEl.textContent = T + " (반대쪽 " + (S - T) + ")";
+
+          var pmf = exactPmf(n);
+          var tailProb = 0;
+          for (var w = 0; w <= T; w++) {
+            tailProb += pmf[w];
+          }
+          var pExact = Math.min(1.0, 2.0 * tailProb);
+
+          var mu = S / 2.0;
+          var sd = Math.sqrt((n * (n + 1) * (2 * n + 1)) / 24.0);
+          var diff = Math.abs(T - mu);
+          var cc = ccBox.checked ? 0.5 : 0.0;
+          var adj = Math.max(0.0, diff - cc);
+          var z = adj / sd;
+          var pNorm = Math.min(1.0, 2.0 * (1.0 - normCdf(z)));
+
+          pExactEl.textContent = pExact.toFixed(4) + " (" + fmtPct(pExact) + ")";
+          pNormEl.textContent = pNorm.toFixed(4) + " (" + fmtPct(pNorm) + ")";
+          muSdEl.textContent = mu.toFixed(1) + " / " + sd.toFixed(2);
+          zValEl.textContent = z.toFixed(2);
+
+          if (pExact < 0.05) {
+            verdictEl.className = "wsr-verdict sig";
+            verdictEl.textContent = "✅ 정확 p-값이 " + fmtPct(pExact) + " (5% 미만) → 우연이 아닌 통계적으로 유의한 차이가 있습니다!";
+          } else {
+            verdictEl.className = "wsr-verdict ns";
+            verdictEl.textContent = "⚖️ 정확 p-값이 " + fmtPct(pExact) + " (5% 이상) → 우연으로도 충분히 나올 수 있어 차이를 단정하기 어렵습니다.";
+          }
+
+          // Draw SVG chart
+          var W = 700, H = 260;
+          var padL = 44, padR = 18, padT = 18, padB = 38;
+          var plotW = W - padL - padR;
+          var plotH = H - padT - padB;
+
+          var maxY = normPdf(mu, mu, sd);
+          for (var i = 0; i <= S; i++) {
+            if (pmf[i] > maxY) maxY = pmf[i];
+          }
+          maxY = maxY * 1.12;
+
+          var xMin = -0.5;
+          var xMax = S + 0.5;
+          function xScale(v) {
+            return padL + ((v - xMin) / (xMax - xMin)) * plotW;
+          }
+          function yScale(v) {
+            return padT + plotH - (v / maxY) * plotH;
+          }
+
+          var parts = [];
+          // Horizontal grid lines
+          for (var g = 0; g <= 3; g++) {
+            var gyVal = (maxY * g) / 3;
+            var gy = yScale(gyVal);
+            parts.push('<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" stroke="#f1f5f9" stroke-width="1"/>');
+          }
+
+          // Bars for exact PMF
+          var barW = Math.max(1.2, (plotW / (S + 1)) * 0.84);
+          for (var k = 0; k <= S; k++) {
+            var cx = xScale(k);
+            var by = yScale(pmf[k]);
+            var bh = padT + plotH - by;
+            var isTail = (k <= T) || (k >= S - T);
+            var fill = isTail ? "#f43f5e" : "#cbd5e1";
+            parts.push('<rect x="' + (cx - barW / 2).toFixed(2) + '" y="' + by.toFixed(2) + '" width="' + barW.toFixed(2) + '" height="' + Math.max(0.5, bh).toFixed(2) + '" fill="' + fill + '" rx="1"><title>W+ = ' + k + ' | 정확 확률: ' + (pmf[k] * 100).toFixed(2) + '%</title></rect>');
+          }
+
+          // Normal approximation curve
+          var pathPts = [];
+          var steps = 160;
+          for (var st = 0; st <= steps; st++) {
+            var xv = xMin + ((xMax - xMin) * st) / steps;
+            var yv = normPdf(xv, mu, sd);
+            pathPts.push((st === 0 ? "M" : "L") + xScale(xv).toFixed(2) + "," + yScale(yv).toFixed(2));
+          }
+          parts.push('<path d="' + pathPts.join(" ") + '" fill="none" stroke="#0284c7" stroke-width="2.5"/>');
+
+          // Cutoff vertical dashed lines
+          var leftCut = T + (ccBox.checked ? 0.5 : 0);
+          var rightCut = (S - T) - (ccBox.checked ? 0.5 : 0);
+          if (leftCut <= mu) {
+            var lx = xScale(leftCut);
+            parts.push('<line x1="' + lx.toFixed(1) + '" y1="' + padT + '" x2="' + lx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,3"/>');
+          }
+          if (rightCut >= mu && T < mu) {
+            var rx = xScale(rightCut);
+            parts.push('<line x1="' + rx.toFixed(1) + '" y1="' + padT + '" x2="' + rx.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="4,3"/>');
+          }
+
+          // X-axis line & ticks
+          var axisY = padT + plotH;
+          parts.push('<line x1="' + padL + '" y1="' + axisY + '" x2="' + (W - padR) + '" y2="' + axisY + '" stroke="#94a3b8" stroke-width="1.2"/>');
+          var ticks = [0, Math.round(S * 0.25), Math.round(mu), Math.round(S * 0.75), S];
+          var seen = {};
+          for (var ti = 0; ti < ticks.length; ti++) {
+            var tv = ticks[ti];
+            if (seen[tv]) continue;
+            seen[tv] = true;
+            var tx = xScale(tv);
+            parts.push('<line x1="' + tx.toFixed(1) + '" y1="' + axisY + '" x2="' + tx.toFixed(1) + '" y2="' + (axisY + 5) + '" stroke="#94a3b8" stroke-width="1"/>');
+            parts.push('<text x="' + tx.toFixed(1) + '" y="' + (axisY + 19) + '" text-anchor="middle" font-size="11.5" fill="#475569">' + tv + '</text>');
+          }
+          parts.push('<text x="' + (padL + plotW / 2) + '" y="' + (H - 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">양수 등수 합 (W⁺)</text>');
+          parts.push('<text x="14" y="' + (padT + plotH / 2) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#334155" transform="rotate(-90 14 ' + (padT + plotH / 2) + ')">확률</text>');
+
+          svgEl.innerHTML = parts.join("");
+        }
+
+        nSlider.addEventListener("input", render);
+        tSlider.addEventListener("input", render);
+        ccBox.addEventListener("change", render);
+        render();
+      })();
+    </script>
+    <!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
+
+  </div>
 </body>
+
 </html>

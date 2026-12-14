@@ -1,5 +1,5 @@
-<!-- Recommended Blogger Post Title: 수자원 운영에서의 코퓰러(Copula) 이론 및 가우시안 코퓰러 확률 추론 정리 -->
-<div class="gb-post gb-cop-ko" lang="ko">
+<!-- 권장 구글 블로그(Blogger) 글 제목: 수자원 운영에서의 코퓰러(Copula) 이론 및 가우시안 코퓰러 확률 추론 정리 -->
+<!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
 <style>
 .gb-cop-ko {
   --primary: #1e3a5f;
@@ -28,7 +28,7 @@
   width: 100%;
   margin: 0 auto;
   background: var(--card-bg);
-  padding: 1.75rem 2rem;
+  padding: 2rem 2.25rem;
   border-radius: 14px;
   box-shadow: 0 4px 24px rgba(15, 23, 42, 0.06);
   border: 1px solid var(--border);
@@ -249,6 +249,7 @@
   }
 }
 </style>
+<div id="cop-ko-blog-post" class="gb-post gb-cop-ko" lang="ko">
 <div class="gb-container">
     <div class="gb-header">
       <div class="subtitle">Probabilistic Dependence Modeling Reference</div>
@@ -270,7 +271,7 @@
     <!-- SECTION 1 -->
     <section id="cop-ko-sec1">
       <h2>1. 코퓰러(Copula)의 본질: 주변분포와 의존구조의 분리</h2>
-      <p>연속형 수문 변수를 다루는 <a href="https://koojh.github.io/ready_set_go/Bayesian_Network_ko.html#sec2" target="_blank" rel="noopener noreferrer">비모수 베이지안 네트워크(NPBN)</a> 등에서 비정규 확률변수들을 하나의 결합 구조로
+      <p>연속형 수문 변수를 다루는 <a href="https://koojh.github.io/ready_set_go/Bayesian_Network_ko.html#bn-ko-sec2" target="_blank" rel="noopener noreferrer">비모수 베이지안 네트워크(NPBN)</a> 등에서 비정규 확률변수들을 하나의 결합 구조로
         엮어내기 위해 사용하는 핵심 수학 도구가 바로 <strong>코퓰러(Copula)</strong>입니다.</p>
       <p>코퓰러는 각 변수의 개별적인 확률분포(<strong>주변분포, Marginal</strong>)와 변수들 간의 결합 의존성(<strong>의존구조, Dependence</strong>)을 완벽하게
         분리하여 모델링하는 연결 함수입니다. 강우량($\text{mm}$)처럼 0이 많고 오른쪽으로 치우친 분포와 하천 유량($\text{m}^3/\text{s}$)처럼 긴 꼬리를 가진 비대칭 분포를 억지로
@@ -465,7 +466,7 @@
         <span class="callout-title">다음 단계: 베이지안 네트워크(BN)로의 적용</span>
         위에서 정리한 코퓰러의 주변분포·의존구조 분리 원리와 스피어만 순위 상관계수 변환 항등식($\rho = 2\sin(\frac{\pi}{6}r)$)은 연속형 <strong>비모수 베이지안
           네트워크(NPBN)</strong> 및 <strong>동적 베이지안 네트워크(DBN)</strong>의 각 화살표를 정량화하는 핵심 엔진으로 활용됩니다. 자세한 결합 원리와 다변량 추론 절차는
-        <a href="https://koojh.github.io/ready_set_go/Bayesian_Network_ko.html#sec2" target="_blank" rel="noopener noreferrer">베이지안 네트워크(BN) 문서 2절</a>에서 확인할 수 있습니다.
+        <a href="https://koojh.github.io/ready_set_go/Bayesian_Network_ko.html#bn-ko-sec2" target="_blank" rel="noopener noreferrer">베이지안 네트워크(BN) 문서 2절</a>에서 확인할 수 있습니다.
       </div>
     </section>
   </div>
@@ -496,3 +497,4 @@
   }
 })();
 </script>
+<!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
