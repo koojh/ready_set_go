@@ -42,6 +42,47 @@
       margin-top: 24px;
       line-height: 1.6;
     }
+    .back-nav {
+      margin: 0 0 1.25rem 0;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #475569;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+    .back-btn:hover {
+      color: #2563eb;
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+    @media print {
+      .back-nav {
+        display: none;
+      }
+    }
     @media (max-width: 720px) {
       .gh-page-shell {
         margin: 12px auto 32px auto;
@@ -56,17 +97,22 @@
 </head>
 <body>
   <div class="gh-page-shell">
+    <nav class="back-nav">
+      <a class="back-btn" href="index.html">← 목록으로 돌아가기</a>
+      <div class="nav-actions">
+        <a class="back-btn" href="crps_easy_guide.html">CRPS 쉽게 이해하기</a>
+        <a class="back-btn" href="crps_gaussian_mixture.html">GMM CRPS 계산</a>
+        <a class="back-btn" href="llla_laplace_uncertainty_guide.html">LLLA 불확실성 가이드 →</a>
+      </div>
+    </nav>
     <main class="gh-page-card">
 
-<!-- ========================================================================= -->
-<!-- ==================== [GOOGLE BLOGGER 복사 시작] ========================= -->
-<!-- 구글 블로거(Google Blogger)에 게시할 때는 아래 줄부터                     -->
-<!-- [GOOGLE BLOGGER 복사 끝] 주석 직전까지 복사하여                           -->
-<!-- 새 글의 'HTML 보기' 모드에 붙여넣으세요. (작성 보기로 돌리지 말고 게시)    -->
-<!-- ========================================================================= -->
+<!-- 권장 구글 블로그(Blogger) 글 제목: CMAL / MDN + 앙상블·MC Dropout 완벽 가이드 — 수문 시계열 불확실성 분리 -->
+<!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
 
 <!-- MathJax 3 설정 및 로더 (Blogger / GitHub Pages 공용) -->
 <script>
+(function () {
   if (!window.MathJax) {
     window.MathJax = {
       tex: {
@@ -78,9 +124,16 @@
         skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
       }
     };
+    var s = document.createElement('script');
+    s.id = 'MathJax-script';
+    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js';
+    s.async = true;
+    document.head.appendChild(s);
+  } else if (window.MathJax.typesetPromise) {
+    window.MathJax.typesetPromise();
   }
+})();
 </script>
-<script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 
 <!-- 본문 전용 스코프 CSS (Blogger 기존 테마와 충돌하지 않도록 .cmal-guide-root 내부에만 적용) -->
 <style>
@@ -1393,9 +1446,7 @@ def cmal_loss(y, raw_mu, raw_b, raw_tau, raw_pi, eps=1e-4):
 })();
 </script>
 
-<!-- ========================================================================= -->
-<!-- ==================== [GOOGLE BLOGGER 복사 끝] =========================== -->
-<!-- ========================================================================= -->
+<!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
 
     </main>
     <footer class="gh-page-footer">

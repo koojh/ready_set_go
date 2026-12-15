@@ -1,0 +1,2293 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Last-Layer Laplace Approximation (LLLA) — MAP·헤시안·로그분산 헤드까지</title>
+  <meta name="description"
+    content="정규분포 우도와 MAP 사후분포, BNN에서 MAP만으로 부족한 이유, 테일러 2차 전개와 헤시안(1차·2차 미분의 정확한 기하학), GGN 근사, 이분산 2-헤드 LLLA(옵션 A·B, Softplus vs 로그분산 헤드 피셔 정보), 스칼라 2차 편미분 완전 전개와 PyTorch 구현까지 한 번에 정리합니다." />
+
+  <!-- GitHub Pages (github.io) 전용 외곽 레이아웃 스타일 -->
+  <style>
+    :root {
+      --page-bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --footer-text: #64748b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--page-bg);
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+
+    .gh-page-shell {
+      max-width: 920px;
+      margin: 32px auto 56px auto;
+      padding: 0 16px;
+    }
+
+    .gh-page-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 40px 44px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .gh-page-footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--footer-text);
+      margin-top: 24px;
+      line-height: 1.6;
+    }
+
+    .back-nav {
+      margin: 0 0 1.25rem 0;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #475569;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      color: #2563eb;
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+
+    @media print {
+      .back-nav {
+        display: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .gh-page-shell {
+        margin: 12px auto 32px auto;
+        padding: 0 10px;
+      }
+
+      .gh-page-card {
+        padding: 22px 18px;
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="gh-page-shell">
+    <nav class="back-nav">
+      <a class="back-btn" href="index.html">← 목록으로 돌아가기</a>
+      <div class="nav-actions">
+        <a class="back-btn" href="cmal_mdn_uncertainty_guide.html">← CMAL / MDN 불확실성 가이드</a>
+        <a class="back-btn" href="crps_gaussian_mixture.html">GMM CRPS 계산</a>
+      </div>
+    </nav>
+    <main class="gh-page-card">
+
+      <!-- 권장 구글 블로그(Blogger) 글 제목: Last-Layer Laplace Approximation (LLLA) — MAP·헤시안·로그분산 헤드까지 -->
+      <!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
+
+      <!-- MathJax 3 설정 및 로더 (Blogger / GitHub Pages 공용) -->
+      <script>
+      (function () {
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex: {
+              inlineMath: [['$', '$'], ['\\(', '\\)']],
+              displayMath: [['$$', '$$'], ['\\[', '\\]']],
+              processEscapes: true
+            },
+            options: {
+              skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            }
+          };
+          var s = document.createElement('script');
+          s.id = 'MathJax-script';
+          s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js';
+          s.async = true;
+          document.head.appendChild(s);
+        } else if (window.MathJax.typesetPromise) {
+          window.MathJax.typesetPromise();
+        }
+      })();
+      </script>
+
+      <!-- 본문 전용 스코프 CSS (Blogger 기존 테마와 충돌하지 않도록 .llla-guide-root 내부에만 적용) -->
+      <style>
+        .llla-guide-root {
+          --c-ink: #1e293b;
+          --c-muted: #475569;
+          --c-subtle: #64748b;
+          --c-border: #e2e8f0;
+          --c-surface: #f8fafc;
+          --c-primary: #1d4ed8;
+          --c-primary-soft: #eff6ff;
+          --c-accent: #0f766e;
+          --c-accent-soft: #f0fdfa;
+          --c-warn: #b45309;
+          --c-warn-soft: #fffbeb;
+          --c-rose: #be123c;
+          --c-rose-soft: #fff1f2;
+          --c-indigo: #4338ca;
+          --c-code-bg: #0f172a;
+          --c-code-text: #e2e8f0;
+
+          color: var(--c-ink);
+          font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+          font-size: 16.5px;
+          line-height: 1.8;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+
+        .llla-guide-root * {
+          box-sizing: border-box;
+        }
+
+        /* 헤더 & 뱃지 */
+        .llla-guide-root .llla-hero {
+          border-bottom: 2px solid var(--c-border);
+          padding-bottom: 22px;
+          margin-bottom: 28px;
+        }
+
+        .llla-guide-root .llla-badge-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .llla-guide-root .llla-badge {
+          display: inline-block;
+          font-size: 0.78rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          padding: 4px 10px;
+          border-radius: 999px;
+          background: var(--c-primary-soft);
+          color: var(--c-primary);
+        }
+
+        .llla-guide-root .llla-badge.teal {
+          background: var(--c-accent-soft);
+          color: var(--c-accent);
+        }
+
+        .llla-guide-root .llla-badge.indigo {
+          background: #eef2ff;
+          color: var(--c-indigo);
+        }
+
+        .llla-guide-root h1.llla-title {
+          margin: 0 0 12px 0;
+          font-size: 1.95rem;
+          line-height: 1.32;
+          font-weight: 800;
+          color: #0f172a;
+        }
+
+        .llla-guide-root .llla-subtitle {
+          margin: 0;
+          font-size: 1.02rem;
+          color: var(--c-muted);
+          line-height: 1.65;
+        }
+
+        /* 목차 */
+        .llla-guide-root .llla-toc {
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 12px;
+          padding: 18px 22px;
+          margin: 24px 0 34px 0;
+        }
+
+        .llla-guide-root .llla-toc-title {
+          font-weight: 800;
+          font-size: 0.95rem;
+          color: #0f172a;
+          margin: 0 0 10px 0;
+        }
+
+        .llla-guide-root .llla-toc ol {
+          margin: 0;
+          padding-left: 20px;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 6px 20px;
+        }
+
+        .llla-guide-root .llla-toc li {
+          font-size: 0.93rem;
+          color: var(--c-muted);
+        }
+
+        .llla-guide-root .llla-toc a {
+          color: var(--c-primary);
+          text-decoration: none;
+          font-weight: 600;
+        }
+
+        .llla-guide-root .llla-toc a:hover {
+          text-decoration: underline;
+        }
+
+        /* 제목 계층 */
+        .llla-guide-root h2 {
+          margin: 44px 0 16px 0;
+          padding-bottom: 8px;
+          border-bottom: 2px solid #dbeafe;
+          font-size: 1.42rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.38;
+        }
+
+        .llla-guide-root h3 {
+          margin: 28px 0 10px 0;
+          font-size: 1.14rem;
+          font-weight: 700;
+          color: #1e3a8a;
+          line-height: 1.45;
+        }
+
+        .llla-guide-root h4 {
+          margin: 18px 0 8px 0;
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .llla-guide-root p {
+          margin: 0 0 14px 0;
+        }
+
+        .llla-guide-root ul,
+        .llla-guide-root ol {
+          margin: 0 0 16px 0;
+          padding-left: 22px;
+        }
+
+        .llla-guide-root li {
+          margin-bottom: 7px;
+        }
+
+        /* 수식 박스 */
+        .llla-guide-root .llla-eq-box {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-left: 4px solid var(--c-primary);
+          border-radius: 10px;
+          padding: 14px 18px;
+          margin: 16px 0 18px 0;
+          overflow-x: auto;
+        }
+
+        .llla-guide-root .llla-eq-box.teal {
+          border-left-color: var(--c-accent);
+        }
+
+        .llla-guide-root .llla-eq-box.rose {
+          border-left-color: var(--c-rose);
+        }
+
+        .llla-guide-root .llla-eq-label {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: var(--c-primary);
+          text-transform: uppercase;
+          letter-spacing: 0.03em;
+          margin-bottom: 6px;
+        }
+
+        .llla-guide-root .llla-eq-box.teal .llla-eq-label {
+          color: var(--c-accent);
+        }
+
+        .llla-guide-root .llla-eq-box.rose .llla-eq-label {
+          color: var(--c-rose);
+        }
+
+        /* 콜아웃 박스 */
+        .llla-guide-root .llla-callout {
+          border-radius: 12px;
+          padding: 16px 20px;
+          margin: 20px 0;
+          border: 1px solid transparent;
+        }
+
+        .llla-guide-root .llla-callout-title {
+          font-weight: 800;
+          font-size: 0.98rem;
+          margin-bottom: 8px;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .llla-guide-root .llla-callout.info {
+          background: var(--c-primary-soft);
+          border-color: #bfdbfe;
+        }
+
+        .llla-guide-root .llla-callout.info .llla-callout-title {
+          color: #1e40af;
+        }
+
+        .llla-guide-root .llla-callout.teal {
+          background: var(--c-accent-soft);
+          border-color: #99f6e4;
+        }
+
+        .llla-guide-root .llla-callout.teal .llla-callout-title {
+          color: #115e59;
+        }
+
+        .llla-guide-root .llla-callout.warn {
+          background: var(--c-warn-soft);
+          border-color: #fde68a;
+        }
+
+        .llla-guide-root .llla-callout.warn .llla-callout-title {
+          color: var(--c-warn);
+        }
+
+        .llla-guide-root .llla-callout.qa {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-left: 5px solid #4f46e5;
+        }
+
+        .llla-guide-root .llla-callout.qa .llla-callout-title {
+          color: #3730a3;
+        }
+
+        /* 테이블 */
+        .llla-guide-root .llla-table-wrap {
+          width: 100%;
+          overflow-x: auto;
+          margin: 18px 0 22px 0;
+          border-radius: 10px;
+          border: 1px solid var(--c-border);
+        }
+
+        .llla-guide-root table.llla-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.93rem;
+          line-height: 1.6;
+          background: #ffffff;
+        }
+
+        .llla-guide-root table.llla-table th {
+          background: #f1f5f9;
+          color: #0f172a;
+          font-weight: 700;
+          text-align: left;
+          padding: 11px 14px;
+          border-bottom: 2px solid var(--c-border);
+          white-space: nowrap;
+        }
+
+        .llla-guide-root table.llla-table td {
+          padding: 11px 14px;
+          border-bottom: 1px solid var(--c-border);
+          vertical-align: top;
+        }
+
+        .llla-guide-root table.llla-table tr:last-child td {
+          border-bottom: none;
+        }
+
+        /* 코드 & 다이어그램 */
+        .llla-guide-root code.llla-inline {
+          background: #f1f5f9;
+          color: #be123c;
+          padding: 2px 6px;
+          border-radius: 5px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88em;
+        }
+
+        .llla-guide-root pre.llla-code {
+          background: var(--c-code-bg);
+          color: var(--c-code-text);
+          padding: 18px 20px;
+          border-radius: 12px;
+          overflow-x: auto;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88rem;
+          line-height: 1.6;
+          margin: 16px 0 22px 0;
+        }
+
+        /* 아키텍처 플로우 박스 */
+        .llla-guide-root .llla-arch-box {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 20px 18px;
+          margin: 18px 0 22px 0;
+          text-align: center;
+        }
+
+        .llla-guide-root .llla-arch-flow {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .llla-guide-root .llla-arch-row {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          align-items: stretch;
+          gap: 14px;
+          width: 100%;
+        }
+
+        .llla-guide-root .llla-node {
+          background: #ffffff;
+          border: 1.5px solid #94a3b8;
+          border-radius: 10px;
+          padding: 12px 16px;
+          font-size: 0.9rem;
+          line-height: 1.55;
+          min-width: 210px;
+        }
+
+        .llla-guide-root .llla-node.backbone {
+          border-color: #334155;
+          background: #f1f5f9;
+          width: min(100%, 490px);
+        }
+
+        .llla-guide-root .llla-node.mean-head {
+          border-color: #1d4ed8;
+          background: #eff6ff;
+          flex: 1 1 260px;
+          max-width: 390px;
+        }
+
+        .llla-guide-root .llla-node.var-head {
+          border-color: #0f766e;
+          background: #f0fdfa;
+          flex: 1 1 260px;
+          max-width: 390px;
+        }
+
+        .llla-guide-root .llla-arrow {
+          font-size: 1.15rem;
+          font-weight: 800;
+          color: #64748b;
+          line-height: 1;
+        }
+
+        /* 2열 비교 카드 */
+        .llla-guide-root .llla-grid-2 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+          gap: 14px;
+          margin: 16px 0 20px 0;
+        }
+
+        .llla-guide-root .llla-card {
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 12px;
+          padding: 16px 18px;
+        }
+
+        .llla-guide-root .llla-card h4 {
+          margin: 0 0 8px 0;
+          font-size: 1.0rem;
+          color: #0f172a;
+        }
+
+        /* 단계 리스트 */
+        .llla-guide-root .llla-step-list {
+          list-style: none;
+          padding-left: 0;
+          margin: 16px 0 20px 0;
+        }
+
+        .llla-guide-root .llla-step-list li {
+          position: relative;
+          padding: 14px 16px 14px 48px;
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          margin-bottom: 12px;
+          overflow-x: auto;
+        }
+
+        .llla-guide-root .llla-step-num {
+          position: absolute;
+          left: 14px;
+          top: 15px;
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: var(--c-primary);
+          color: #ffffff;
+          font-size: 0.82rem;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* 인터랙티브 시뮬레이터 공통 */
+        .llla-guide-root .llla-sim-box {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 14px;
+          padding: 20px 22px;
+          margin: 24px 0 28px 0;
+        }
+
+        .llla-guide-root .llla-sim-header {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+
+        .llla-guide-root .llla-sim-title {
+          font-weight: 800;
+          font-size: 1.05rem;
+          color: #0f172a;
+        }
+
+        .llla-guide-root .llla-preset-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .llla-guide-root .llla-preset-btn {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 999px;
+          padding: 5px 11px;
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: #334155;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .llla-guide-root .llla-preset-btn:hover {
+          background: #eff6ff;
+          border-color: #3b82f6;
+          color: #1d4ed8;
+        }
+
+        .llla-guide-root .llla-sim-canvas-wrap {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px;
+          margin-bottom: 14px;
+        }
+
+        .llla-guide-root canvas.llla-canvas {
+          width: 100%;
+          height: 290px;
+          display: block;
+        }
+
+        .llla-guide-root .llla-sim-legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 16px;
+          font-size: 0.84rem;
+          color: var(--c-muted);
+          margin: 8px 4px 2px 4px;
+        }
+
+        .llla-guide-root .llla-legend-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .llla-guide-root .llla-swatch {
+          width: 18px;
+          height: 3px;
+          border-radius: 2px;
+          display: inline-block;
+        }
+
+        .llla-guide-root .llla-swatch.band {
+          height: 11px;
+          border-radius: 3px;
+        }
+
+        .llla-guide-root .llla-sim-stats {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+
+        .llla-guide-root .llla-stat-card {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px 12px;
+        }
+
+        .llla-guide-root .llla-stat-label {
+          font-size: 0.77rem;
+          color: var(--c-subtle);
+          font-weight: 600;
+        }
+
+        .llla-guide-root .llla-stat-val {
+          font-size: 1.03rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin-top: 2px;
+        }
+
+        .llla-guide-root .llla-controls {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          gap: 14px;
+        }
+
+        .llla-guide-root .llla-ctrl-item {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px 14px;
+        }
+
+        .llla-guide-root .llla-ctrl-top {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.86rem;
+          font-weight: 700;
+          color: #1e293b;
+          margin-bottom: 6px;
+        }
+
+        .llla-guide-root .llla-ctrl-item input[type="range"] {
+          width: 100%;
+          accent-color: #1d4ed8;
+          cursor: pointer;
+        }
+
+        .llla-guide-root .llla-ctrl-hint {
+          font-size: 0.76rem;
+          color: var(--c-subtle);
+          margin-top: 4px;
+        }
+
+        /* 참고문헌 */
+        .llla-guide-root .llla-ref {
+          font-size: 0.9rem;
+          color: var(--c-muted);
+          border-top: 1px solid var(--c-border);
+          margin-top: 36px;
+          padding-top: 18px;
+        }
+
+        @media (max-width: 640px) {
+          .llla-guide-root {
+            font-size: 15.5px;
+          }
+
+          .llla-guide-root h1.llla-title {
+            font-size: 1.55rem;
+          }
+
+          .llla-guide-root h2 {
+            font-size: 1.24rem;
+          }
+
+          .llla-guide-root .llla-sim-box {
+            padding: 14px 12px;
+          }
+
+          .llla-guide-root canvas.llla-canvas {
+            height: 240px;
+          }
+        }
+      </style>
+
+      <article class="llla-guide-root">
+        <!-- 제목 헤더 -->
+        <header class="llla-hero">
+          <div class="llla-badge-row">
+            <span class="llla-badge">수문 딥러닝 UQ</span>
+            <span class="llla-badge indigo">Last-Layer Laplace (LLLA)</span>
+            <span class="llla-badge teal">MAP · 헤시안 · Softplus vs. 로그분산</span>
+          </div>
+          <h1 class="llla-title">Last-Layer Laplace Approximation (LLLA): MAP·헤시안부터 로그분산 헤드·단일 순전파 분리까지</h1>
+          <p class="llla-subtitle">
+            앙상블처럼 모델을 $M$개 학습하거나 MC Dropout처럼 추론을 $T$번 돌리지 않고도 Epistemic 불확실성을 구할 수 있을까요?
+            <strong>정규분포 우도와 MAP 사후분포</strong>에서 출발해 <strong>BNN에서 MAP만으로 부족한 이유</strong>,
+            <strong>테일러 2차 전개와 헤시안(1차·2차 미분의 정확한 기하학)</strong>, <strong>이분산 2-헤드 LLLA(옵션 A·B, Softplus와 로그분산 헤드
+              비교)</strong>,
+            그리고 <strong>스칼라 2차 편미분 완전 전개와 PyTorch 코드</strong>까지 빠짐없이 정리합니다.
+          </p>
+        </header>
+
+        <!-- 한눈에 보는 목차 -->
+        <nav class="llla-toc" aria-label="목차">
+          <div class="llla-toc-title">이 글에서 다루는 내용</div>
+          <ol>
+            <li><a href="#sec1">출발점: 왜 우도는 정규분포 식 그대로이며 MAP 사후분포는 어떻게 되는가?</a></li>
+            <li><a href="#sec2">왜 BNN에서는 MAP만으로 부족한가? (비선형 MAP vs. BNN)</a></li>
+            <li><a href="#sec3">라플라스 근사, 헤시안(1차·2차 미분 직관), 그리고 GGN 근사</a></li>
+            <li><a href="#sec4">이분산 LLLA 전체 구조, 옵션 A·B, Softplus vs. 로그분산 헤드</a></li>
+            <li><a href="#sec5">스칼라 2차 편미분 완전 전개 + 이분산 확장 + LLLA 외삽 시뮬레이터</a></li>
+            <li><a href="#sec6">PyTorch 구현 코드 (Softplus &amp; 로그분산 지원), 장단점 및 참고문헌</a></li>
+          </ol>
+        </nav>
+
+        <!-- 핵심 요약 박스 -->
+        <div class="llla-callout info">
+          <div class="llla-callout-title">핵심 아이디어 한 줄 요약</div>
+          <strong>Last-Layer Laplace Approximation(LLLA)</strong>은 이미 <code class="llla-inline">GNLL + L2</code>로 학습이 끝난
+          단일 신경망의
+          <strong>마지막 선형층 가중치($\mathbf{w}_{\text{MAP}}$) 주변 곡률(헤시안 $\mathbf{H}$)</strong>만 사후적으로 계산해 가우시안 사후분포
+          $\mathcal{N}(\mathbf{w}_{\text{MAP}}, \mathbf{H}^{-1})$를 씌움으로써,
+          <strong>앙상블·MC Dropout 없이 단 1회 순전파</strong>로 Aleatoric과 Epistemic 불확실성을 동시에 산출하는 기법입니다.
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1 -->
+        <!-- ===================================================================== -->
+        <section id="sec1">
+          <h2>1. 출발점: 왜 우도는 정규분포 식 그대로이며 MAP 사후분포는 어떻게 되는가?</h2>
+
+          <h3>1.1 왜 Likelihood(우도)가 정규분포 식 그대로인가?</h3>
+          <p>
+            핵심은 <strong>수식이 바뀌는 것이 아니라, 고정하는 변수와 움직이는 변수의 역할이 뒤바뀐다</strong>는 점입니다.
+            먼저 수문 관측 데이터가 만들어지는 관측 모델을 다음과 같이 가정합니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">가우시안 관측 모델과 조건부 밀도</div>
+            $$y = f_\theta(x) + \varepsilon, \qquad \varepsilon \sim \mathcal{N}(0, \sigma^2)$$
+            $$p(y \mid x, \theta) = \frac{1}{\sqrt{2\pi}\sigma} \exp\!\left(-\frac{\bigl(y -
+            f_\theta(x)\bigr)^2}{2\sigma^2}\right)$$
+          </div>
+          <p>
+            주어진 입력 $x$와 가중치 $\theta$에서 $f_\theta(x)$는 하나의 결정된 숫자이므로, 여기에 평균 $0$·분산 $\sigma^2$인 정규 노이즈 $\varepsilon$을 더하면
+            분포의 중심만 $0$에서 $f_\theta(x)$로 평행이동합니다. 이제 이 <strong>똑같은 식</strong>을 어느 시점에서 읽느냐에 따라 이름만 달라집니다.
+          </p>
+          <div class="llla-grid-2">
+            <div class="llla-card">
+              <h4>확률밀도함수(PDF)로 읽을 때</h4>
+              <p style="margin-bottom:0;">
+                파라미터 $\theta$(와 $x$)를 <strong>고정</strong>해 두고, 아직 관측되지 않은 결과값 $y$를 변수로 봅니다.
+                모든 가능한 $y$에 대해 적분하면 $1$이 됩니다: $\int_{-\infty}^{\infty} p(y \mid x, \theta)\,dy = 1$.
+              </p>
+            </div>
+            <div class="llla-card">
+              <h4>우도(Likelihood, $\mathcal{L}(\theta)$)로 읽을 때</h4>
+              <p style="margin-bottom:0;">
+                이미 관측이 끝난 실제 데이터 $(x, y)$를 <strong>고정된 상수</strong>로 박아 두고, 거꾸로 <strong>$\theta$를 변수</strong>로 봅니다.
+                “이 $\theta$를 넣었을 때 관측된 바로 그 $y$의 밀도 높이가 얼마나 큰가?”를 재는 것이므로 정규분포 식을 그대로 씁니다. (단, $\theta$로 적분해도 보통 $1$은
+                아니므로 상대적 적합도 점수입니다.)
+              </p>
+            </div>
+          </div>
+          <p>
+            독립적인 관측 데이터 $N$개 $\mathcal{D}=\{(x_i, y_i)\}_{i=1}^{N}$에 대한 전체 우도는 각 정규분포 식을 모두 곱한 형태가 됩니다(이분산 모델이면 상수
+            $\sigma$ 자리에 네트워크가 예측한 $\sigma_\theta(x_i)$가 들어갑니다).
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">전체 데이터셋의 우도</div>
+            $$p(\mathcal{D} \mid \theta) = \prod_{i=1}^{N} \frac{1}{\sqrt{2\pi}\sigma} \exp\!\left(-\frac{\bigl(y_i -
+            f_\theta(x_i)\bigr)^2}{2\sigma^2}\right)$$
+          </div>
+
+          <h3>1.2 MAP 계산 시 사후분포(Posterior)는 어떻게 되는가?</h3>
+          <p>
+            베이즈 정리에 따라 데이터를 본 뒤 파라미터 $\theta$의 사후분포는 우도와 사전분포의 곱을 정규화 상수 $p(\mathcal{D})$로 나눈 값입니다.
+            딥러닝에서 가장 표준적인 평균 $0$, 분산 $\sigma_0^2$인 가우시안 사전분포 $p(\theta) =
+            \frac{1}{(2\pi\sigma_0^2)^{d/2}}\exp\!\left(-\frac{\|\theta\|_2^2}{2\sigma_0^2}\right)$를 곱하면 두 지수함수의 지수가
+            덧셈으로 합쳐집니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">베이즈 정리와 사후분포 비례식</div>
+            $$p(\theta \mid \mathcal{D}) = \frac{p(\mathcal{D} \mid \theta)\,p(\theta)}{p(\mathcal{D})} \;\propto\;
+            \exp\!\left(-\frac{1}{2\sigma^2}\sum_{i=1}^{N}\bigl(y_i - f_\theta(x_i)\bigr)^2 -
+            \frac{1}{2\sigma_0^2}\|\theta\|_2^2\right)$$
+          </div>
+          <p>
+            여기서 모델 $f_\theta(x)$가 <strong>비선형</strong>인지 <strong>선형</strong>인지에 따라 사후분포의 생김새가 크게 갈립니다.
+          </p>
+
+          <ul>
+            <li>
+              <strong>비선형 딥러닝 모델일 때:</strong> 은닉층과 활성화 함수가 겹친 $f_\theta(x_i)$ 때문에 지수 안이 $\theta$의 2차식으로 정리되지 않습니다.
+              따라서 진짜 사후분포 $p(\theta \mid \mathcal{D})$는 봉우리가 수없이 많은 <strong>복잡한 다봉 분포</strong>가 되어 닫힌 적분이 불가능합니다.
+              대신 <strong>MAP(최대 사후확률) 추정</strong>은 가장 높은 봉우리 좌표 $\theta_{\text{MAP}}$ 하나만 찾으면 되므로,
+              $\theta$와 무관한 분모 $p(\mathcal{D})$를 버리고 $-\log$를 씌워 최소화 문제로 바꿉니다.
+              $$\theta_{\text{MAP}} = \arg\min_{\theta}\Bigl[-\log p(\mathcal{D} \mid \theta) - \log p(\theta)\Bigr] =
+              \arg\min_{\theta}\left[\frac{1}{2\sigma^2}\sum_{i=1}^{N}\bigl(y_i - f_\theta(x_i)\bigr)^2 +
+              \frac{1}{2\sigma_0^2}\|\theta\|_2^2\right]$$
+              양변에 $2\sigma^2$을 곱하면 $\sum_{i=1}^{N}(y_i - f_\theta(x_i))^2 + \lambda\|\theta\|_2^2$ ($\lambda =
+              \sigma^2/\sigma_0^2$)가 됩니다.
+              즉, <strong>가우시안 우도 + 가우시안 사전분포의 MAP 추정은 평소에 쓰는 ‘MSE(이분산 시 GNLL) + L2 정규화(Weight Decay)’ 학습과 수학적으로 같은
+                최적화</strong>입니다.
+            </li>
+            <li>
+              <strong>선형 모델(또는 신경망의 마지막 선형층만 볼 때)일 때:</strong> 은닉 특징 $\mathbf{h}(x_i)$를 고정하고 $f_\theta(x_i) =
+              \mathbf{h}(x_i)^\top \theta$로 놓으면 지수 안이 $\theta$의 순수 2차식이 되어 완전제곱식으로 묶입니다.
+              이때는 <strong>사후분포 자체가 정확한 다변량 정규분포</strong> $p(\theta \mid \mathcal{D}) = \mathcal{N}(\theta \mid
+              \mathbf{m}_N, \mathbf{S}_N)$로 떨어집니다($\mathbf{m}_N = \theta_{\text{MAP}}$).
+              $$\mathbf{S}_N^{-1} = \frac{1}{\sigma_0^2}\mathbf{I} + \frac{1}{\sigma^2}\Phi^\top \Phi, \qquad
+              \mathbf{m}_N = \frac{1}{\sigma^2}\mathbf{S}_N \Phi^\top \mathbf{y}$$
+              <em>스칼라 직관($d=1, N=1, \phi(x_1)=1$):</em> 사후 평균은 $m_1 = \frac{\sigma_0^2}{\sigma_0^2 + \sigma^2} y_1$입니다.
+              관측 노이즈 $\sigma^2$이 작을수록 관측값 $y_1$을 강하게 믿고, 반대로 관측 노이즈가 크면 사전 평균 $0$ 쪽으로 강하게 끌어당기는 <strong>정밀도(분산의 역수) 가중
+                평균</strong>입니다.
+            </li>
+          </ul>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 2 -->
+        <!-- ===================================================================== -->
+        <section id="sec2">
+          <h2>2. 왜 BNN에서는 MAP만으로 부족한가? (비선형 MAP vs. BNN)</h2>
+          <p>
+            엄밀히 말하면 BNN과 똑같은 사전분포·우도 위에서 MAP 식 자체를 푸는 것은 어렵지 않습니다.
+            진짜 문제는 <strong>MAP를 적용하는 순간 모델이 더 이상 BNN이 아니라 가중치 분산이 $0$인 평범한 결정론적 신경망으로 쪼그라들어 Epistemic 불확실성이
+              사라진다</strong>는 점입니다.
+            방금 전의 비선형 MAP 식과 BNN 추론의 차이는 4가지 지점에서 선명하게 드러납니다.
+          </p>
+
+          <h3>① 최적화 대상의 차이: “점 하나 찾기” vs. “분포 전체로 적분하기”</h3>
+          <p>
+            BNN은 새 입력 $x^*$에 대해 $\theta_{\text{MAP}}$ 하나만 대입하지 않고, 사후분포가 허용하는 모든 가중치의 예측을 확률 가중 평균(예측 적분)합니다:
+            $p(y^* \mid x^*, \mathcal{D}) = \int p(y^* \mid x^*, \theta)\,p(\theta \mid \mathcal{D})\,d\theta$.
+            이를 위해 BNN의 대표 기법인 변분 추론(VI)이 최소화하는 목적함수(음의 ELBO)를 MAP 식과 나란히 풀어 써 보면 차이가 한눈에 보입니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">변분 추론 음의 ELBO와 비선형 MAP 목적함수의 구조 비교</div>
+            $$\mathcal{L}_{\text{VI}}(\phi) = \mathbb{E}_{\theta \sim q_\phi}\bigl[-\log p(\mathcal{D} \mid
+            \theta)\bigr] + D_{\mathrm{KL}}\bigl(q_\phi(\theta)\,\|\,p(\theta)\bigr) = \underbrace{\mathbb{E}_{\theta
+            \sim q_\phi}\Bigl[-\log p(\mathcal{D} \mid \theta) - \log p(\theta)\Bigr]}_{\text{비선형 MAP 목적함수를 } q_\phi
+            \text{ 위에서 평균 낸 항}} - \underbrace{H\bigl(q_\phi(\theta)\bigr)}_{\text{점 하나로 붕괴하는 것을 막는 엔트로피 항}}$$
+          </div>
+          <p>
+            MAP는 뒤의 <strong>엔트로피 항 $-H(q_\phi)$가 빠지고 분포가 한 점 $\theta_{\text{MAP}}$으로 무너진 특수한 경우</strong>입니다.
+            BNN에서는 분포가 한 점으로 수축하면 $H(q_\phi) \to -\infty$가 되어 손실이 발산하므로, 가중치 분포가 일정 폭을 유지한 채 적분·샘플링을 감당해야 합니다.
+          </p>
+
+          <h3>② 분모 $p(\mathcal{D})$의 처리, ③ 고차원 전형 집합, ④ 다봉성·좌표 비불변성</h3>
+          <div class="llla-table-wrap">
+            <table class="llla-table">
+              <thead>
+                <tr>
+                  <th>비교 항목</th>
+                  <th>비선형 MAP (<code class="llla-inline">MSE/GNLL + L2</code>)</th>
+                  <th>BNN 추론 (사후분포·예측 적분)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>분모 $p(\mathcal{D})$</strong></td>
+                  <td>$\arg\max$ 상수이므로 <strong>완전히 생략 가능</strong></td>
+                  <td>사후분포의 정규화·폭을 결정하는 고차원 적분 $\int p(\mathcal{D}\mid\theta)p(\theta)d\theta$로 닫힌 계산 불가 $\rightarrow$
+                    근사 필수</td>
+                </tr>
+                <tr>
+                  <td><strong>고차원 확률 질량</strong></td>
+                  <td>밀도 높이만 가장 큰 점 $\theta_{\text{MAP}}$에 집중 (바늘처럼 뾰족하지만 부피가 거의 없는 봉우리일 수 있음)</td>
+                  <td>$d$차원 $\mathcal{N}(0, \sigma_0^2\mathbf{I}_d)$에서 밀도는 $r=0$이 최대지만, 실제 확률 질량은 껍질 부피 $r^{d-1}$ 때문에
+                    반지름 <strong>$r = \sigma_0\sqrt{d-1}$</strong>의 전형 집합(typical set)에 몰림</td>
+                </tr>
+                <tr>
+                  <td><strong>다봉성 &amp; 좌표계</strong></td>
+                  <td>처음 도달한 국소 봉우리 1개만 찾고, 가중치 비선형 재매개변수화 시 야코비안 $|\det J|$ 때문에 MAP 위치가 바뀜</td>
+                  <td>이론상 여러 봉우리를 포괄하며, 예측 적분 $\int p(y^*\mid x^*,\theta)p(\theta\mid\mathcal{D})d\theta$는 좌표 변환에 불변
+                  </td>
+                </tr>
+                <tr>
+                  <td><strong>Epistemic 산출</strong></td>
+                  <td>가중치 분산 $= 0$이라 직접 산출 불가</td>
+                  <td>가중치 분포 퍼짐에 따른 예측 분산으로 포착</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            실무에서 자주 쓰는 MC Dropout은 학습 때 MAP와 거의 같은 `손실 + L2`를 쓰지만, 추론 때 한 점에 고정하지 않고 드롭아웃 마스크를 여러 번 뽑아 적분을 흉내 냅니다.
+            반면 <strong>라플라스 근사(Laplace Approximation)</strong>는 이미 쉽게 구한 $\theta_{\text{MAP}}$를 그대로 활용하되,
+            그 봉우리 주변의 곡률(2차 미분)을 재서 <strong>사후적으로 가우시안 분포 $q(\theta)$를 복원</strong>하는 절충안입니다.
+          </p>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 3 -->
+        <!-- ===================================================================== -->
+        <section id="sec3">
+          <h2>3. 라플라스 근사, 헤시안(1차·2차 미분 직관), 그리고 GGN 근사</h2>
+          <p>
+            <strong>라플라스 근사(Laplace Approximation)</strong>는 한 문장으로 요약하면,
+            <strong>“모양이 너무 복잡해서 적분할 수 없는 진짜 사후분포 $p(\theta \mid \mathcal{D})$의 가장 높은 봉우리($\theta_{\text{MAP}}$) 위에, 그
+              봉우리의 휘어진 정도(곡률)와 딱 맞는 정규분포(가우시안) 모자를 씌워 근사하는 기법”</strong>입니다.
+            앞서 구한 $\theta_{\text{MAP}}$는 점 하나만 알려주기 때문에 가중치 퍼짐(Epistemic)이 $0$이었지만, 라플라스 근사는 2차 미분으로 그 자리에서 곧바로 가중치
+            분산($\boldsymbol{\Sigma}$)을 복원합니다.
+          </p>
+
+          <h3>3.1 테일러 2차 전개로 정규분포 모자 씌우기</h3>
+          <p>
+            우리가 평소 학습에서 최소화하는 손실함수(음의 로그 사후확률, 정규화 상수 제외)를 $\mathcal{L}(\theta)$라고 둡시다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">손실함수와 사후분포의 지수 관계</div>
+            $$\mathcal{L}(\theta) = -\log p(\mathcal{D} \mid \theta) - \log p(\theta) \quad \Longleftrightarrow \quad
+            p(\theta \mid \mathcal{D}) \propto p(\mathcal{D} \mid \theta)\,p(\theta) =
+            \exp\bigl(-\mathcal{L}(\theta)\bigr)$$
+          </div>
+          <p>
+            학습을 통해 손실함수 $\mathcal{L}(\theta)$가 최소가 되는 지점(즉, 사후분포가 최대가 되는 봉우리) $\theta_{\text{MAP}}$를 찾은 뒤,
+            이 지점 주변에서 $\mathcal{L}(\theta)$를 <strong>2차 테일러 전개(Taylor expansion)</strong>로 근사합니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">$\theta_{\text{MAP}}$ 주변 2차 테일러 전개 $\longrightarrow$ 다변량 정규분포 매칭</div>
+            $$\mathcal{L}(\theta) \approx \mathcal{L}(\theta_{\text{MAP}}) + \underbrace{\nabla
+            \mathcal{L}(\theta_{\text{MAP}})^\top(\theta - \theta_{\text{MAP}})}_{=\,0 \text{ (극솟값이므로 1차 미분은 }
+            \mathbf{0}\text{)}} + \frac{1}{2}(\theta - \theta_{\text{MAP}})^\top \mathbf{H} (\theta -
+            \theta_{\text{MAP}})$$
+            $$p(\theta \mid \mathcal{D}) \propto \exp\bigl(-\mathcal{L}(\theta)\bigr) \approx
+            \underbrace{\exp\bigl(-\mathcal{L}(\theta_{\text{MAP}})\bigr)}_{\theta\text{와 무관한 상수}} \cdot
+            \exp\!\left(-\frac{1}{2}(\theta - \theta_{\text{MAP}})^\top \mathbf{H} (\theta -
+            \theta_{\text{MAP}})\right)$$
+          </div>
+          <ul>
+            <li><strong>1차 미분항이 사라지는 이유:</strong> $\theta_{\text{MAP}}$는 손실함수 골짜기의 맨 바닥(최솟값)이므로, 어느 방향으로 가든 접선의 기울기
+              $\nabla \mathcal{L}(\theta_{\text{MAP}})$가 정확히 $\mathbf{0}$입니다.</li>
+            <li><strong>다변량 정규분포 공식과의 1:1 매칭:</strong> 다변량 정규분포 $\mathcal{N}(\theta \mid \boldsymbol{\mu},
+              \boldsymbol{\Sigma})$의 확률밀도함수를 나란히 놓고 지수 부분을 비교해 봅시다.
+              $$\mathcal{N}(\theta \mid \boldsymbol{\mu}, \boldsymbol{\Sigma}) =
+              \frac{1}{(2\pi)^{d/2}|\boldsymbol{\Sigma}|^{1/2}} \exp\!\left(-\frac{1}{2}(\theta - \boldsymbol{\mu})^\top
+              \boldsymbol{\Sigma}^{-1} (\theta - \boldsymbol{\mu})\right)$$
+              모양이 한 글자도 다르지 않고 완벽히 일치합니다. 앞의 상수 $\exp(-\mathcal{L}(\theta_{\text{MAP}}))$는 전체 적분이 $1$이 되도록 맞추는 정규화 상수로
+              자동 흡수되므로, 사후분포는 다음과 같이 근사됩니다.
+            </li>
+          </ul>
+          <div class="llla-eq-box teal">
+            <div class="llla-eq-label">라플라스 사후분포 근사 공식</div>
+            $$p(\theta \mid \mathcal{D}) \approx q(\theta) = \mathcal{N}\bigl(\theta \mid \theta_{\text{MAP}},\;
+            \boldsymbol{\Sigma}\bigr), \qquad \boldsymbol{\Sigma} = \mathbf{H}^{-1}$$
+          </div>
+          <p>
+            즉, <strong>평균은 $\theta_{\text{MAP}}$</strong>, <strong>공분산 행렬은 헤시안의 역행렬 $\boldsymbol{\Sigma} =
+              \mathbf{H}^{-1}$</strong>이 됩니다.
+          </p>
+
+          <h3>3.2 헤시안 행렬 $\mathbf{H}$의 정의와 1차·2차 미분의 정확한 기하학</h3>
+          <p>
+            가중치 벡터 $\theta = (\theta_1, \theta_2, \dots, \theta_d)^\top$가 $d$개 있을 때, <strong>헤시안(Hessian) 행렬
+              $\mathbf{H}$</strong>는
+            손실함수 $\mathcal{L}(\theta)$를 <strong>모든 가중치 쌍에 대해 두 번 편미분한 $d \times d$ 대칭행렬</strong>입니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">헤시안 행렬 $\mathbf{H} = \nabla^2 \mathcal{L}(\theta_{\text{MAP}})$</div>
+            $$\mathbf{H} = \begin{pmatrix} \frac{\partial^2 \mathcal{L}}{\partial \theta_1^2} &amp; \frac{\partial^2
+            \mathcal{L}}{\partial \theta_1 \partial \theta_2} &amp; \cdots &amp; \frac{\partial^2 \mathcal{L}}{\partial
+            \theta_1 \partial \theta_d} \\ \frac{\partial^2 \mathcal{L}}{\partial \theta_2 \partial \theta_1} &amp;
+            \frac{\partial^2 \mathcal{L}}{\partial \theta_2^2} &amp; \cdots &amp; \frac{\partial^2 \mathcal{L}}{\partial
+            \theta_2 \partial \theta_d} \\ \vdots &amp; \vdots &amp; \ddots &amp; \vdots \\ \frac{\partial^2
+            \mathcal{L}}{\partial \theta_d \partial \theta_1} &amp; \frac{\partial^2 \mathcal{L}}{\partial \theta_d
+            \partial \theta_2} &amp; \cdots &amp; \frac{\partial^2 \mathcal{L}}{\partial \theta_d^2} \end{pmatrix}$$
+          </div>
+          <ul>
+            <li><strong>대각 원소 $\frac{\partial^2 \mathcal{L}}{\partial \theta_j^2}$:</strong> 가중치 $\theta_j$를 조금 움직였을 때
+              기울기가 얼마나 급격히 변하는지, 즉 <strong>그 방향 골짜기의 곡률(휘어진 정도)</strong>을 나타냅니다.</li>
+            <li><strong>비대각 원소 $\frac{\partial^2 \mathcal{L}}{\partial \theta_j \partial \theta_k}$:</strong> 두 가중치
+              $\theta_j$와 $\theta_k$가 서로 맞물려 움직이는 상관관계를 나타냅니다.</li>
+          </ul>
+
+          <!-- 핵심 Q&A: 1차 미분 vs 2차 미분 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">핵심 Q&amp;A — “가파르고 뾰족한 V자 골짜기”는 2차 미분이 아니라 1차 미분이 큰 것 아닌가요?</div>
+            <p>
+              <strong>정확한 지적입니다.</strong> 1차 미분(기울기)과 2차 미분(기울기의 변화율)을 혼동하면 “뾰족한 V자 골짜기”라는 부정확한 비유가 나오기 쉽습니다.
+              진짜 뾰족한 V자(예: $|\theta|$)는 두 가지 이유로 라플라스 근사와 맞지 않습니다.
+            </p>
+            <ol>
+              <li>꼭짓점($\theta=0$)에서 <strong>미분 자체가 불가능</strong>합니다.</li>
+              <li>양옆 직선 구간에서는 기울기(1차 미분)는 크지만, 기울기가 변하지 않으므로 <strong>2차 미분 $H$는 오히려 $0$</strong>입니다.</li>
+            </ol>
+            <p>
+              라플라스 근사가 다루는 것은 V자가 아니라, 바닥 $\theta_{\text{MAP}}$에서 기울기가 $0$인 <strong>매끄러운 2차 함수(포물선, U자 곡면)</strong>입니다.
+              $\Delta\theta = \theta - \theta_{\text{MAP}}$로 두고 $0$차·$1$차·$2$차 미분을 나란히 써 보면, “음수 기울기에 양수 변화율이 크면 기울기가
+              작아지는(0에 가까워지는) 것 아닌가?”라는 의문까지 깔끔하게 풀립니다.
+            </p>
+            $$\underbrace{\mathcal{L}(\theta) \approx \mathcal{L}(\theta_{\text{MAP}}) +
+            \frac{1}{2}H(\Delta\theta)^2}_{0\text{차: 손실함수 높이}}, \qquad \underbrace{\mathcal{L}'(\theta) \approx
+            H\cdot\Delta\theta}_{1\text{차: 기울기}}, \qquad \underbrace{\mathcal{L}''(\theta) \approx H}_{2\text{차: 기울기의
+            변화율(곡률)}}$$
+            <ul>
+              <li><strong>바닥의 왼쪽 ($\Delta\theta \lt 0$, 내리막길):</strong> 기울기 $H\Delta\theta$는 <strong>큰 음수</strong>(예:
+                $-10$)입니다. 오른쪽($\theta$ 증가 방향)으로 움직이면 큰 양수 변화율 $H$가 더해지면서 기울기가 $-10 \to -5 \to 0$으로 <strong>아주 짧은 거리 만에
+                  급격히 $0$으로 줄어듭니다.</strong></li>
+              <li><strong>바닥 통과 ($\Delta\theta = 0$):</strong> 골짜기가 좁든 넓든 바닥에서의 1차 미분(기울기)은 항상 정확히 $0$입니다.</li>
+              <li><strong>바닥의 오른쪽 ($\Delta\theta \gt 0$, 오르막길):</strong> 같은 큰 양수 변화율 $H$가 계속 더해지므로, 바닥을 지나자마자 기울기가 $0
+                \to +5 \to +10$으로 <strong>순식간에 큰 양수로 치솟습니다.</strong></li>
+            </ul>
+            <p style="margin-bottom:8px;">
+              즉, $H$가 크다는 것은 <strong>바닥($\Delta\theta=0$)에서 조금만 옆으로 벗어나도 기울기의 절댓값 $|H\Delta\theta|$가 즉각 거대해지는 ‘폭이 좁고 양쪽
+                벽이 급격히 치솟는 포물선 골짜기’</strong>를 뜻합니다.
+              스칼라($d=1$)에서 $\Sigma = 1/H$가 되는 물리·통계적 직관도 여기서 나옵니다.
+            </p>
+
+            <div class="llla-table-wrap" style="margin:10px 0 0 0;">
+              <table class="llla-table">
+                <thead>
+                  <tr>
+                    <th>손실 지형 (포물선 곡면 기준)</th>
+                    <th>2차 미분 (곡률 $H$)</th>
+                    <th>바닥에서 $\Delta\theta$ 이동 시 기울기 ($H\Delta\theta$)</th>
+                    <th>사후 분산 ($\Sigma = 1/H$)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>폭이 좁고 벽이 급격히 치솟는 포물선 골짜기</strong></td>
+                    <td><strong>$H$가 매우 큼</strong> (높은 곡률)</td>
+                    <td>조금만 벗어나도 기울기 크기와 손실이 폭등 $\rightarrow$ 데이터가 $\theta$를 꽉 묶어 둠</td>
+                    <td><strong>$\Sigma$가 매우 작음</strong> (Epistemic $\downarrow$)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>폭이 넓고 완만한 접시형 포물선 골짜기</strong></td>
+                    <td><strong>$H$가 매우 작음</strong> (낮은 곡률)</td>
+                    <td>멀리 이동해도 기울기가 $0$ 근처에 머물고 손실이 거의 안 변함 $\rightarrow$ 데이터 제약이 약함</td>
+                    <td><strong>$\Sigma$가 매우 큼</strong> (Epistemic $\uparrow$)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 시뮬레이터 1: 1D 곡률 H vs 포물선 & 사후분포 -->
+          <div class="llla-sim-box">
+            <div class="llla-sim-header">
+              <div class="llla-sim-title">직관 체험 ① — 2차 미분 곡률 $H$에 따른 포물선 손실과 사후분포 $\mathcal{N}(\theta_{\text{MAP}},
+                1/H)$</div>
+              <div class="llla-preset-row">
+                <button type="button" class="llla-preset-btn" data-h="0.4" data-dt="0.6">평평한 접시 ($H=0.4$)</button>
+                <button type="button" class="llla-preset-btn" data-h="2.0" data-dt="0.6">중간 곡률 ($H=2.0$)</button>
+                <button type="button" class="llla-preset-btn" data-h="8.0" data-dt="0.6">좁은 포물선 ($H=8.0$)</button>
+              </div>
+            </div>
+
+            <div class="llla-sim-canvas-wrap">
+              <canvas id="curvSimCanvas" class="llla-canvas" aria-label="곡률 H에 따른 손실 포물선과 가우시안 사후분포 비교"></canvas>
+              <div class="llla-sim-legend">
+                <span class="llla-legend-item"><span class="llla-swatch" style="background:#1d4ed8;"></span> 손실 포물선
+                  $\frac{1}{2}H(\Delta\theta)^2$ (좌측 축)</span>
+                <span class="llla-legend-item"><span class="llla-swatch" style="background:#0f766e;"></span> 라플라스 사후분포
+                  $q(\theta)=\mathcal{N}(0, 1/H)$ (우측 축)</span>
+                <span class="llla-legend-item"><span class="llla-swatch"
+                    style="background:#e11d48; border-top:2px dashed #e11d48; height:0;"></span> 선택한 지점 $\Delta\theta$의
+                  접선 (기울기 $= H\Delta\theta$)</span>
+              </div>
+            </div>
+
+            <div class="llla-sim-stats">
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">곡률 (2차 미분 $H$)</div>
+                <div class="llla-stat-val" id="curvStatH">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">사후 분산 ($\Sigma = 1/H$)</div>
+                <div class="llla-stat-val" id="curvStatVar">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">사후 표준편차 ($\sqrt{1/H}$)</div>
+                <div class="llla-stat-val" id="curvStatStd">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">$\Delta\theta$ 지점 기울기 ($H\Delta\theta$)</div>
+                <div class="llla-stat-val" id="curvStatSlope">-</div>
+              </div>
+            </div>
+
+            <div class="llla-controls">
+              <div class="llla-ctrl-item">
+                <div class="llla-ctrl-top">
+                  <label for="sliderH">곡률 (헤시안 $H$)</label>
+                  <span id="valH">2.0</span>
+                </div>
+                <input type="range" id="sliderH" min="0.3" max="10.0" step="0.1" value="2.0" />
+                <div class="llla-ctrl-hint">$H$를 키울수록 포물선은 좁아지고 사후분포 분산 $1/H$은 작아짐</div>
+              </div>
+              <div class="llla-ctrl-item">
+                <div class="llla-ctrl-top">
+                  <label for="sliderDt">관찰 지점 $\Delta\theta = \theta - \theta_{\text{MAP}}$</label>
+                  <span id="valDt">0.60</span>
+                </div>
+                <input type="range" id="sliderDt" min="-1.50" max="1.50" step="0.05" value="0.60" />
+                <div class="llla-ctrl-hint">바닥($0$)에서 좌우로 이동하며 접선 기울기 $H\Delta\theta$ 변화를 확인</div>
+              </div>
+            </div>
+          </div>
+
+          <h3>3.3 딥러닝 전체에 바로 쓰기 어려운 이유와 GGN 근사</h3>
+          <p>
+            라플라스 근사는 수식이 깔끔하지만, 신경망 전체 가중치(예: $d = 100\text{만}$개)에 그대로 적용하려면 두 가지 현실적 벽에 부딪힙니다.
+          </p>
+          <ol>
+            <li><strong>메모리·역행렬 폭발:</strong> $d = 10^6$이면 헤시안 행렬의 원소 개수가 $d^2 = 10^{12}$개가 되어 메모리에 올리는 것조차 불가능하고, 역행렬
+              계산량 $O(d^3)$도 감당할 수 없습니다.</li>
+            <li><strong>음의 곡률 문제 (안장점):</strong> 비선형 신경망은 학습이 끝난 지점에서도 완벽한 극솟값이 아니라 일부 방향으로 아래로 휘어진 <strong>안장점(saddle
+                point)</strong>에 멈출 수 있습니다. 그러면 $\mathbf{H}$에 음수 고유값이 생겨 역행렬 $\boldsymbol{\Sigma} = \mathbf{H}^{-1}$이
+              유효한 공분산 행렬(양의 정부호)이 되지 못합니다.</li>
+          </ol>
+          <p>
+            이를 해결하기 위해 딥러닝 라플라스 근사에서는 정확한 헤시안 $\mathbf{H}$ 대신 <strong>GGN(Generalized Gauss-Newton) 행렬</strong>이라는 양의
+            정부호 근사 행렬을 사용합니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">GGN (Generalized Gauss-Newton) 근사 행렬</div>
+            $$\mathbf{H} \approx \mathbf{H}_{\text{GGN}} = \frac{1}{\sigma_0^2}\mathbf{I} + \sum_{i=1}^{N}
+            \mathbf{J}(x_i)^\top \boldsymbol{\Lambda}_i\, \mathbf{J}(x_i)$$
+          </div>
+          <ul>
+            <li>$\mathbf{J}(x_i) = \frac{\partial f_\theta(x_i)}{\partial \theta}$는 모델 출력을 가중치로 <strong>1번만 미분한
+                야코비안(Jacobian)</strong>입니다.</li>
+            <li>$\boldsymbol{\Lambda}_i$는 손실함수를 모델 출력으로 2번 미분한 행렬(가우시안 회귀 평균 출력 기준으로는
+              $\frac{1}{\hat{\sigma}^2(x_i)}$)입니다.</li>
+            <li>신경망 자체의 2차 미분 항을 생략하고 1차 미분(야코비안)의 제곱 형태로 만들었기 때문에 <strong>항상 양의 정부호(분산이 항상 양수)</strong>가 보장됩니다.</li>
+          </ul>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 4 -->
+        <!-- ===================================================================== -->
+        <section id="sec4">
+          <h2>4. 이분산 LLLA 전체 구조, 옵션 A·B, 그리고 Softplus vs. 로그분산 헤드</h2>
+          <p>
+            <strong>Last-Layer Laplace Approximation (LLLA)</strong>은 한 걸음 더 나아가,
+            <strong>“앞단의 시계열 인코더(LSTM, GRU, DLinear 등) 가중치는 MAP 값으로 고정해 두고, 맨 마지막 선형 출력층 가중치에만 라플라스 근사를 적용하자”</strong>는
+            현실적이고 강력한 해법입니다.
+          </p>
+
+          <h3>4.1 아키텍처와 단일 순전파(1회 계산) 불확실성 유도</h3>
+
+          <!-- 아키텍처 다이어그램 -->
+          <div class="llla-arch-box">
+            <div class="llla-arch-flow">
+              <div class="llla-node backbone">
+                <strong>시계열 백본 ($\theta_{\text{body}}$ — LSTM / GRU / DLinear 등)</strong><br />
+                입력 시계열 $x$ $\longrightarrow$ 마지막 은닉층 특징 벡터 $\mathbf{h}(x) \in \mathbb{R}^D$ (절편항 $1$ 포함)
+              </div>
+              <div class="llla-arrow">↓</div>
+              <div class="llla-arch-row">
+                <div class="llla-node mean-head">
+                  <strong style="color:#1e40af;">평균 헤드 (가중치 $\mathbf{w}_\mu$)</strong><br />
+                  $\hat{\mu}(x) = \mathbf{w}_\mu^\top \mathbf{h}(x)$<br />
+                  <span style="font-size:0.83rem; color:#1d4ed8;">← <strong>여기에 LLLA 적용 (옵션
+                      A)</strong><br />$\widehat{\text{EU}}(x^*) = \mathbf{h}(x^*)^\top
+                    \mathbf{H}_\mu^{-1}\mathbf{h}(x^*)$</span>
+                </div>
+                <div class="llla-node var-head">
+                  <strong style="color:#115e59;">분산 / 로그분산 헤드 (가중치 $\mathbf{w}_\sigma$ 또는 $\mathbf{w}_s$)</strong><br />
+                  • Softplus: $\hat{\sigma}^2(x) = \text{Softplus}(\mathbf{w}_\sigma^\top \mathbf{h}(x)) +
+                  \varepsilon$<br />
+                  • 로그분산: $s(x) = \mathbf{w}_s^\top \mathbf{h}(x) \;\Rightarrow\; \hat{\sigma}^2(x) = e^{s(x)}$<br />
+                  <span style="font-size:0.83rem; color:#0f766e;">← <strong>Aleatoric $\widehat{\text{AU}}(x^*)$
+                      출처</strong> (옵션 B에서 여기에도 LLLA)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p>
+            마지막 층 특징 벡터 $\mathbf{h}(x) \in \mathbb{R}^D$(보통 $D = 64 \sim 256$)에 대해 평균 예측 헤드는 마지막 층 가중치 $\mathbf{w}_\mu$의
+            <strong>완전한 선형 결합</strong> $\hat{\mu}(x) = \mathbf{w}_\mu^\top \mathbf{h}(x)$입니다.
+            따라서 야코비안이 $\mathbf{h}(x_i)^\top$ 그 자체가 되어 <strong>정확한 헤시안(이자 GGN)</strong>이 닫힌 공식으로 떨어집니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">마지막 층 평균 헤드의 정확한 헤시안과 사후 공분산</div>
+            $$\mathbf{H}_\mu = \frac{1}{\sigma_0^2}\mathbf{I}_D + \sum_{i=1}^{N} \frac{1}{\hat{\sigma}^2(x_i)}\,
+            \mathbf{h}(x_i)\mathbf{h}(x_i)^\top, \qquad \boldsymbol{\Sigma}_\mu = \mathbf{H}_\mu^{-1}$$
+          </div>
+          <p>
+            학습 데이터 전체를 딱 한 번 훑으면서 작은 $D \times D$ 행렬 $\mathbf{H}_\mu$를 누적해 역행렬 $\boldsymbol{\Sigma}_\mu =
+            \mathbf{H}_\mu^{-1}$만 구해 두면 준비가 끝납니다.
+            이제 테스트 시점의 새 입력 $x^*$가 들어오면, MC 샘플링을 여러 번 돌릴 필요 없이 <strong>단 1회 순전파</strong>로 세 가지 값이 해석적으로 나옵니다.
+          </p>
+          <ol class="llla-step-list">
+            <li>
+              <span class="llla-step-num">1</span>
+              <strong>평균 예측:</strong> 학습된 평균 헤드 가중치 $\mathbf{w}_{\mu,\text{MAP}}$를 그대로 사용합니다.
+              $$\bar{\mu}(x^*) = \mathbf{w}_{\mu,\text{MAP}}^\top \mathbf{h}(x^*)$$
+            </li>
+            <li>
+              <span class="llla-step-num">2</span>
+              <strong>Aleatoric 불확실성:</strong> 기존 분산(또는 로그분산) 헤드의 출력값을 그대로 사용합니다.
+              $$\widehat{\text{AU}}(x^*) = \hat{\sigma}^2(x^*)$$
+            </li>
+            <li>
+              <span class="llla-step-num">3</span>
+              <strong>Epistemic 불확실성 (선형 결합 분산 공식 투영):</strong> $\mathbf{w}_\mu \sim
+              \mathcal{N}(\mathbf{w}_{\mu,\text{MAP}}, \boldsymbol{\Sigma}_\mu)$일 때 확률 벡터 선형 결합의 분산 공식
+              $\mathrm{Var}(\mathbf{w}^\top \mathbf{h}) = \mathbf{h}^\top \mathrm{Cov}(\mathbf{w})\,\mathbf{h}$에 의해:
+              $$\widehat{\text{EU}}(x^*) = \mathbf{h}(x^*)^\top \boldsymbol{\Sigma}_\mu\, \mathbf{h}(x^*), \qquad
+              \text{총 예측 분산} = \widehat{\text{AU}}(x^*) + \widehat{\text{EU}}(x^*)$$
+            </li>
+          </ol>
+
+          <h3>4.2 핵심 질문 5가지로 LLLA 구조 완전히 이해하기</h3>
+
+          <!-- Q1 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">Q1. <code class="llla-inline">MSE + L2</code>로 학습한 백본에 새 층을 붙여서 쓰는 건가요?
+            </div>
+            <p>
+              두 가지를 정확히 구분해야 합니다. 첫째, <strong>LLLA는 기존 모델 뒤에 새로운 층을 새로 달아 재학습하는 방식이 아닙니다.</strong>
+              이미 학습이 끝난 신경망의 <strong>원래 마지막 선형층(출력층)을 그대로 두고</strong>, 그 마지막 층 가중치 주변의 불확실성(공분산 행렬
+              $\boldsymbol{\Sigma}$)만 사후에 계산해 덧씌우는 사후(post-hoc) 기법입니다.
+            </p>
+            <p style="margin-bottom:8px;">
+              둘째, 1단계 사전 학습 손실함수는 Aleatoric을 등분산(상수)으로 둘지, 이분산(입력 의존)으로 둘지에 따라 달라집니다.
+            </p>
+            <div class="llla-table-wrap" style="margin:8px 0 0 0;">
+              <table class="llla-table">
+                <thead>
+                  <tr>
+                    <th>방식</th>
+                    <th>1단계(사전 학습) 모델 &amp; 손실함수</th>
+                    <th>Aleatoric($\widehat{\text{AU}}$)의 출처</th>
+                    <th>수문 시계열 적합성</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>표준(등분산) LLLA</strong></td>
+                    <td>단일 출력($\hat{\mu}$) 모델 + <code class="llla-inline">MSE + L2</code></td>
+                    <td>모든 시점에 동일한 <strong>단일 상수 $\hat{\sigma}^2$</strong> (학습 잔차 분산 또는 주변우도 최대화로 사후 추정)</td>
+                    <td>낮음 (갈수기와 홍수기 오차 크기가 같다고 가정)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>이분산 LLLA</strong></td>
+                    <td>2-헤드 출력($\hat{\mu}, \hat{\sigma}^2$) + <code class="llla-inline">GNLL + L2</code> (또는
+                      $\beta$-NLL, Stop-grad)</td>
+                    <td><strong>분산(또는 로그분산) 헤드 출력</strong> $\hat{\sigma}^2(x)$ (입력에 따라 실시간 변화)</td>
+                    <td><strong>높음</strong> (수문 유량·수위의 이분산성 반영)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Q2 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">Q2. 마지막 층 가중치($\mathbf{w}_\mu$)는 구하지 않아도 되는 건가요?</div>
+            <p>
+              <strong>새로 구할 필요가 없는 것이지, 쓰지 않는 것은 아닙니다.</strong>
+            </p>
+            <ol style="margin-bottom:0;">
+              <li><strong>이미 학습 단계에서 구해져 있습니다:</strong> 1단계에서 <code class="llla-inline">GNLL + L2</code>로 전체 네트워크를 학습할 때
+                백본($\theta_{\text{body}}$), 분산 헤드($\mathbf{w}_\sigma$)와 함께 평균 헤드 가중치
+                <strong>$\mathbf{w}_{\mu,\text{MAP}}$</strong>도 이미 최적화됩니다.
+              </li>
+              <li><strong>예측 평균을 낼 때 그대로 사용합니다:</strong> $\bar{\mu}(x^*) = \mathbf{w}_{\mu,\text{MAP}}^\top
+                \mathbf{h}(x^*)$.</li>
+              <li><strong>헤시안과 $\widehat{\text{EU}}$ 공식에만 직접 등장하지 않을 뿐입니다:</strong> 마지막 층이 $\mathbf{w}_\mu$에 대해 선형이라서
+                손실함수를 $\mathbf{w}_\mu$로 두 번 미분하면 $\mathbf{w}_\mu$와 정답 $y_i$가 식에서 사라지고 $\mathbf{h}(x_i)$와
+                $\hat{\sigma}^2(x_i)$만 남습니다. 즉, <strong>$\mathbf{w}_{\mu,\text{MAP}}$ 주변의 곡률이 위치와 무관하게 일정</strong>하다는
+                선형성 덕분이며, 앞선 1단계 학습에서 $\mathbf{w}_\mu$와 $y_i$가 역전파를 통해 백본 특징 $\mathbf{h}(x)$와 분산 헤드 $\hat{\sigma}^2(x)$를
+                이미 형성해 놓았습니다.</li>
+            </ol>
+          </div>
+
+          <!-- Q3 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">Q3. Aleatoric은 분산 헤드에서 나오는데, 헤시안 식에서 $\frac{1}{2}\log \hat{\sigma}^2$ 항은 왜
+              사라졌나요? 그리고 옵션 A vs. 옵션 B의 역할은?</div>
+            <p>
+              1단계 학습 시 백본($\theta_{\text{body}}$)·평균 헤드($\mathbf{w}_\mu$)·분산 헤드($\mathbf{w}_\sigma$)를 <strong>모두 함께 학습하는
+                전체 손실함수</strong>(상수 $\frac{N}{2}\log 2\pi$ 제외)는 다음과 같습니다.
+            </p>
+            $$\mathcal{L}_{\text{total}}(\theta_{\text{body}}, \mathbf{w}_\mu, \mathbf{w}_\sigma) =
+            \sum_{i=1}^{N}\left[\underbrace{\frac{1}{2}\log \hat{\sigma}^2(x_i)}_{\text{분산 헤드 } \mathbf{w}_\sigma\text{에
+            의존}} + \frac{\bigl(y_i - \mathbf{w}_\mu^\top \mathbf{h}(x_i)\bigr)^2}{2\hat{\sigma}^2(x_i)}\right] +
+            \frac{1}{2\sigma_0^2}\Bigl(\|\theta_{\text{body}}\|_2^2 + \|\mathbf{w}_\mu\|_2^2 +
+            \|\mathbf{w}_\sigma\|_2^2\Bigr)$$
+
+            <p>여기서 LLLA를 어느 헤드까지 적용하느냐에 따라 <strong>옵션 A</strong>와 <strong>옵션 B</strong>로 나뉩니다.</p>
+
+            <ul>
+              <li>
+                <strong>옵션 A — 평균 헤드($\mathbf{w}_\mu$)에만 LLLA 적용 (MC Dropout·Ensemble 없이 단일 모델·단일 추론으로 Epistemic
+                  산출):</strong><br />
+                LLLA 자체가 MC Dropout이나 Deep Ensembles를 대체하여 <strong>결정론적 2-헤드 모델 딱 1개·단일 추론 1회</strong>로 Epistemic을 구하기
+                위한 방식입니다.
+                학습이 끝난 뒤 백본($\theta_{\text{body}}$)과 분산 헤드($\mathbf{w}_\sigma$)를 <strong>고정</strong>하고 $\mathbf{w}_\mu$만
+                변수로 보면,
+                $\hat{\sigma}^2(x_i)$는 이미 숫자로 고정되어 $\frac{1}{2}\log \hat{\sigma}^2(x_i)$와 $\|\theta_{\text{body}}\|_2^2,
+                \|\mathbf{w}_\sigma\|_2^2$ 안에는 $\mathbf{w}_\mu$가 전혀 없으므로 전부 상수(<code class="llla-inline">const</code>)로
+                묶여 미분 시 $0$이 됩니다.
+                $$\mathcal{L}(\mathbf{w}_\mu) = \sum_{i=1}^{N}\frac{\bigl(y_i - \mathbf{w}_\mu^\top
+                \mathbf{h}(x_i)\bigr)^2}{2\hat{\sigma}^2(x_i)} + \frac{1}{2\sigma_0^2}\|\mathbf{w}_\mu\|_2^2 +
+                \underbrace{\left[\sum_{i=1}^{N}\frac{1}{2}\log \hat{\sigma}^2(x_i) + \frac{\|\theta_{\text{body}}\|_2^2
+                + \|\mathbf{w}_\sigma\|_2^2}{2\sigma_0^2}\right]}_{\mathbf{w}_\mu\text{에 무관한 const}}$$
+              </li>
+              <li>
+                <strong>옵션 B — 평균 헤드($\mathbf{w}_\mu$)와 분산 헤드($\mathbf{w}_\sigma$) 둘 다 LLLA 적용:</strong><br />
+                옵션 A의 숨은 한계는 <strong>“데이터의 노이즈 크기($\sigma^2(x)$) 자체는 100% 정확히 안다”</strong>고 가정(점 추정)한다는 점입니다.
+                하지만 학습 데이터가 희소한 극한 홍수(OOD)가 들어오면, 모델은 평균 유량($\mu$)만 모르는 것이 아니라 <strong>“이 극한 상황에서 관측 오차가 얼마나
+                  클지($\sigma^2$)” 자체도 잘 모릅니다.</strong>
+                분산 헤드가 과적합해 OOD에서 엉뚱하게 아주 작은 $\hat{\sigma}^2(x)$를 출력해도 옵션 A는 막지 못합니다. 옵션 B에서 분산 헤드 LLLA는 <strong>3가지
+                  역할</strong>을 수행합니다.
+                <ol style="margin-top:6px;">
+                  <li><strong>“불확실성에 대한 불확실성” 정량화:</strong> 분산 헤드 가중치에도 사후분포 $q(\mathbf{w}_\sigma)$를 씌워
+                    $\hat{\sigma}^2(x)$를 고정 숫자가 아닌 확률분포로 취급합니다. 데이터가 드문 극한 홍수에서 분산 추정 자체의 불확실성 폭
+                    $\mathrm{Var}_q(\hat{\sigma}^2(x))$까지 들여다볼 수 있습니다(Deep Evidential Regression이 분산 위에 상위 분포를 씌우는 것과
+                    유사한 효과).</li>
+                  <li><strong>예측 분포의 꼬리 보정(과신 방지):</strong> 평균·분산 파라미터의 사후분포 전체에 걸쳐 예측을 종합하면, 분산 추정이 불확실한 영역에서 단순 가우시안보다
+                    <strong>꼬리가 두꺼운 예측 분포</strong>가 형성되어 OOD 과신을 줄입니다. 이때도 전체 분산 법칙으로 $\widehat{\text{AU}} =
+                    \mathbb{E}_q[\hat{\sigma}^2(x)]$, $\widehat{\text{EU}} = \mathrm{Var}_q(\hat{\mu}(x))$로 분해할 수 있습니다.
+                  </li>
+                  <li><strong>분산 헤드 과적합 억제(자동 정규화):</strong> 이때는 $\frac{1}{2}\log \hat{\sigma}^2(x_i)$ 항이 절대 상수가 아니므로 함께
+                    2차 미분해야 합니다. Immer et al. (2023)은 자연 파라미터($\eta_1 = \mu/\sigma^2,\; \eta_2 = -1/(2\sigma^2)$) 기반 이분산
+                    라플라스 근사에서 주변우도(marginal likelihood) 근사치를 최대화해 사전 정밀도(정규화 강도)를 자동 학습함으로써 분산 헤드 과적합과 분산 붕괴($\sigma^2
+                    \to 0$)를 억제합니다.</li>
+                </ol>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Q4 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">Q4. 분산 헤드에 왜 <code class="llla-inline">Softplus</code>가 들어가나요?</div>
+            <p>
+              분산 $\hat{\sigma}^2(x)$은 수학적으로 <strong>항상 $0$보다 큰 양수($\hat{\sigma}^2 \gt 0$)</strong>여야 합니다.
+              선형층 원시 출력 $z = \mathbf{w}_\sigma^\top \mathbf{h}(x)$은 음수도 나올 수 있어 그대로 쓰면 GNLL의 $\log \hat{\sigma}^2$와
+              $\frac{(y-\hat{\mu})^2}{2\hat{\sigma}^2}$에서 즉시 <code class="llla-inline">NaN</code>이나 $0$ 나눗셈 오류가 발생합니다.
+              그래서 실수 $z$를 양수로 변환하는 <strong>$\text{Softplus}(z) = \log(1 + e^z)$</strong>를 사용합니다.
+            </p>
+            <div class="llla-table-wrap" style="margin:8px 0 0 0;">
+              <table class="llla-table">
+                <thead>
+                  <tr>
+                    <th>후보 함수</th>
+                    <th>수식</th>
+                    <th>분산 헤드에서의 장단점</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>ReLU</strong></td>
+                    <td>$\max(0, z)$</td>
+                    <td>$z \le 0$에서 출력이 정확히 <strong>$0$</strong>이 되어 $\log(0)=-\infty$ 폭발이 일어나고 기울기도 $0$이 되어 학습 정지 (부적합)
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>지수함수 ($\exp$)</strong></td>
+                    <td>$e^z$</td>
+                    <td>항상 양수라 널리 쓰이지만(로그분산 $s = \log\sigma^2$ 직접 예측 방식), $z$가 조금만 커져도($z=50$) 값이 천문학적으로
+                      <strong>폭발(overflow)</strong>해 학습 초기에 불안정해지기 쉬움
+                    </td>
+                  </tr>
+                  <tr>
+                    <td><strong>Softplus</strong></td>
+                    <td>$\log(1 + e^z)$</td>
+                    <td>모든 $z$에서 <strong>항상 양수·전 구간 매끄럽게 미분 가능</strong>하며, $z \gg 0$일 때 $\log(1+e^z) \approx z$처럼
+                      <strong>선형으로만 완만하게 증가</strong>해 지수 폭발을 방지. (실무에서는 큰 음수 <code class="llla-inline">float32</code>
+                      언더플로우 방지를 위해 <code class="llla-inline">F.softplus(z) + 1e-6</code> 사용)
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Q5: NEW! 로그분산 헤드 비교 -->
+          <div class="llla-callout qa">
+            <div class="llla-callout-title">Q5. 대부분의 BNN처럼 분산 대신 로그분산($s = \log\hat{\sigma}^2$) 출력 헤드를 쓰면 LLLA 수식은
+              동일한가요?</div>
+            <p>
+              결론부터 말하면, <strong>옵션 A(평균 헤드만 LLLA)에서는 수식이 100% 동일하고, 옵션 B(분산 헤드까지 LLLA)에서는 분산 헤드 쪽 2차 미분 식이 달라지며 오히려 로그분산
+                쪽이 피셔 근사에서 훨씬 간결합니다.</strong>
+            </p>
+            <p>
+              로그분산 출력 헤드를 $s(x) = \mathbf{w}_s^\top \mathbf{h}(x) = \log \hat{\sigma}^2(x)$로 두면 $\hat{\sigma}^2(x) =
+              e^{s(x)}$, 역분산은 $\frac{1}{\hat{\sigma}^2(x)} = e^{-s(x)}$이며,
+              개별 샘플의 GNLL 손실함수는 다음과 같습니다.
+            </p>
+            $$\ell_i(\mu, s) = \frac{1}{2}s_i + \frac{1}{2}e^{-s_i}\bigl(y_i - \mu_i\bigr)^2$$
+
+            <h4>① 옵션 A (평균 헤드 $\mathbf{w}_\mu$에만 LLLA 적용) — 수식 100% 동일</h4>
+            <p>
+              백본과 로그분산 헤드($\mathbf{w}_s$)를 고정하고 $\mathbf{w}_\mu$로만 두 번 미분하므로, $s_i = s(x_i)$는 고정 상수가 되어 Softplus 때와 완전히
+              같은 식이 됩니다.
+            </p>
+            $$\mathbf{H}_\mu = \frac{1}{\sigma_0^2}\mathbf{I}_D + \sum_{i=1}^{N}
+            e^{-s(x_i)}\,\mathbf{h}(x_i)\mathbf{h}(x_i)^\top, \qquad \widehat{\text{AU}}(x^*) = e^{s(x^*)}, \qquad
+            \widehat{\text{EU}}(x^*) = \mathbf{h}(x^*)^\top \mathbf{H}_\mu^{-1}\mathbf{h}(x^*)$$
+            <p>
+              실제 코드에서도 <code class="llla-inline">au_var = torch.exp(raw_logvar.squeeze(-1).clamp(-10.0, 10.0))</code> 한
+              줄만 바꾸면 됩니다.
+              <em>(주의: <code class="llla-inline">clamp</code>를 꼭 거는 것이 안전합니다. 학습 샘플 중 하나라도 $s(x_i) = -20$처럼 극단적 음수로 떨어지면
+                $e^{-(-20)} = e^{20} \approx 4.85 \times 10^8$이 곱해져 그 샘플 하나가 헤시안 $\mathbf{H}_\mu$ 전체를 압도해 버립니다.)</em>
+            </p>
+
+            <h4>② 옵션 B (두 헤드 모두 LLLA 적용) — 정확한 헤시안의 음의 고유값 문제와 피셔 정보 해법</h4>
+            <p>
+              분산 헤드 가중치 $\mathbf{w}_s$까지 변수로 두고 $\ell_i(\mu, s)$를 $(\mu, s)$로 두 번 편미분해 보면 중요한 수학적 함정이 드러납니다.
+            </p>
+            $$\frac{\partial \ell_i}{\partial \mu} = -e^{-s}(y_i - \mu), \qquad \frac{\partial \ell_i}{\partial s} =
+            \frac{1}{2} - \frac{1}{2}e^{-s}(y_i - \mu)^2$$
+            $$\mathbf{H}_{\text{out}, i} = \begin{pmatrix} \frac{\partial^2 \ell_i}{\partial \mu^2} &amp;
+            \frac{\partial^2 \ell_i}{\partial \mu \partial s} \\ \frac{\partial^2 \ell_i}{\partial s \partial \mu} &amp;
+            \frac{\partial^2 \ell_i}{\partial s^2} \end{pmatrix} = \begin{pmatrix} e^{-s} &amp; e^{-s}(y_i - \mu) \\
+            e^{-s}(y_i - \mu) &amp; \frac{1}{2}e^{-s}(y_i - \mu)^2 \end{pmatrix}$$
+            <p>
+              이 $2 \times 2$ 출력 헤시안의 행렬식(determinant)을 구해 보면, 대각 원소는 둘 다 양수인데도 <strong>$y_i \neq \mu$인 모든 샘플에서 행렬식이
+                음수</strong>가 됩니다.
+            </p>
+            $$\det(\mathbf{H}_{\text{out}, i}) = \bigl(e^{-s}\bigr)\left(\frac{1}{2}e^{-s}(y_i - \mu)^2\right) -
+            \bigl(e^{-s}(y_i - \mu)\bigr)^2 = -\frac{1}{2}e^{-2s}(y_i - \mu)^2 \le 0$$
+            <p>
+              행렬식이 음수이므로 반드시 음수 고유값이 하나 존재하며, 그대로 역행렬을 취해 공분산으로 쓸 수 없습니다. 이를 해결하는 두 가지 표준 해법이 있습니다.
+            </p>
+            <ol>
+              <li>
+                <strong>기대 피셔 정보 행렬(Expected Fisher) 사용:</strong> $\mathbf{H}_{\text{out},i}$에서 $y_i$를 모델 예측 분포 $y \sim
+                \mathcal{N}(\mu, e^s)$에 대해 기댓값을 취하면 $\mathbb{E}[y - \mu] = 0$, $\mathbb{E}[(y - \mu)^2] = e^s$가 되어 교차항이
+                $0$으로 사라지고 $(2,2)$ 성분이 깔끔한 상수 $\frac{1}{2}$로 떨어집니다.
+                $$\mathbf{F}_{(\mu, s)} = \mathbb{E}_{y \sim \mathcal{N}(\mu, e^s)}\bigl[\mathbf{H}_{\text{out}}\bigr] =
+                \begin{pmatrix} e^{-s} &amp; 0 \\ 0 &amp; \frac{1}{2} \end{pmatrix}$$
+                <ul>
+                  <li><strong>로그분산 헤드($\hat{\sigma}^2 = e^s$):</strong> 출력 곡률이 정확히 상수 $\frac{1}{2}$이므로 분산 헤드의 사후 정밀도 행렬이
+                    $\mathbf{H}_s = \frac{1}{\sigma_0^2}\mathbf{I}_D +
+                    \frac{1}{2}\sum_{i=1}^{N}\mathbf{h}(x_i)\mathbf{h}(x_i)^\top$로 극도로 깔끔합니다.</li>
+                  <li><strong>Softplus 헤드($\hat{\sigma}^2 = g(z) = \text{Softplus}(z)$):</strong> $s = \log g(z)$이므로 연쇄
+                    법칙에 의해 $\left(\frac{ds}{dz}\right)^2 = \left(\frac{g'(z)}{g(z)}\right)^2 =
+                    \left(\frac{\text{sigmoid}(z)}{\text{Softplus}(z)}\right)^2$ 가중치가 매 샘플마다 곱해집니다:
+                    $$\mathbf{H}_z = \frac{1}{\sigma_0^2}\mathbf{I}_D +
+                    \frac{1}{2}\sum_{i=1}^{N}\left(\frac{\text{sigmoid}(z_i)}{\text{Softplus}(z_i)}\right)^2
+                    \mathbf{h}(x_i)\mathbf{h}(x_i)^\top$$
+                  </li>
+                </ul>
+              </li>
+              <li>
+                <strong>자연 파라미터화 (Immer et al., 2023):</strong> 출력 헤드 자체를 $\eta_1 = \frac{\mu}{\sigma^2}$, $\eta_2 =
+                -\frac{1}{2\sigma^2}$로 재매개변수화하면 손실함수가 $(\eta_1, \eta_2)$에 대해 전역 볼록(convex)해져, 기댓값을 취하지 않은 정확한 헤시안 자체가
+                $y_i$와 무관하게 항상 양의 정부호가 됩니다.
+              </li>
+            </ol>
+
+            <div class="llla-table-wrap" style="margin:10px 0 0 0;">
+              <table class="llla-table">
+                <thead>
+                  <tr>
+                    <th>적용 범위</th>
+                    <th>Softplus 헤드 ($\hat{\sigma}^2 = \text{Softplus}(z)+\varepsilon$)</th>
+                    <th>로그분산 헤드 ($\hat{\sigma}^2 = e^s$)</th>
+                    <th>수식 동일 여부</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>옵션 A</strong> (평균 헤드만 LLLA)</td>
+                    <td>$\mathbf{H}_\mu = \frac{1}{\sigma_0^2}\mathbf{I} + \sum
+                      \frac{1}{\hat{\sigma}_i^2}\mathbf{h}_i\mathbf{h}_i^\top$</td>
+                    <td>$\mathbf{H}_\mu = \frac{1}{\sigma_0^2}\mathbf{I} + \sum e^{-s_i}\mathbf{h}_i\mathbf{h}_i^\top$
+                    </td>
+                    <td><strong>완전 동일</strong> ($\hat{\sigma}_i^2$ 계산식만 교체)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>옵션 B</strong> (분산 헤드까지 LLLA, 피셔 근사)</td>
+                    <td>$\mathbf{H}_z = \frac{1}{\sigma_0^2}\mathbf{I} + \frac{1}{2}\sum
+                      \left(\frac{\text{sigmoid}(z_i)}{\text{Softplus}(z_i)}\right)^2 \mathbf{h}_i\mathbf{h}_i^\top$
+                    </td>
+                    <td>$\mathbf{H}_s = \frac{1}{\sigma_0^2}\mathbf{I} + \frac{1}{2}\sum \mathbf{h}_i\mathbf{h}_i^\top$
+                    </td>
+                    <td><strong>다름</strong> (로그분산 쪽이 훨씬 단순)</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 5 -->
+        <!-- ===================================================================== -->
+        <section id="sec5">
+          <h2>5. 스칼라 2차 편미분 완전 전개 + 이분산 확장 + LLLA 외삽 시뮬레이터</h2>
+
+          <h3>5.1 헤시안 2차 편미분 손계산 (기본 예시: $\hat{\sigma}_i^2 = 1$)</h3>
+          <p>
+            마지막 층 특징 벡터가 2차원 $\mathbf{h}(x_i) = \begin{pmatrix} 1 \\ z_i \end{pmatrix}$($1$은 절편, $z_i$는 정규화된 강우 지수)이고,
+            평균 헤드 가중치가 $\mathbf{w} = \begin{pmatrix} w_0 \\ w_1 \end{pmatrix}$인 단순한 댐 유입량 모델을 생각해 봅시다.
+            그러면 모델의 평균 예측식은 다음과 같습니다.
+          </p>
+          <div class="llla-eq-box">
+            <div class="llla-eq-label">2차원 평균 예측식과 스칼라 손실함수 $\mathcal{L}(w_0, w_1)$</div>
+            $$\hat{\mu}(x_i) = \mathbf{w}^\top \mathbf{h}(x_i) = w_0 \cdot 1 + w_1 \cdot z_i = w_0 + w_1 z_i$$
+            $$\mathcal{L}(w_0, w_1) = \frac{1}{2}\sum_{i=1}^{4}\bigl(y_i - w_0 - w_1 z_i\bigr)^2 +
+            \frac{1}{2}\bigl(w_0^2 + w_1^2\bigr) + \text{const}$$
+          </div>
+          <p>
+            (학습 데이터 4개는 평수기 범위 $z_1 = -1,\; z_2 = -0.5,\; z_3 = +0.5,\; z_4 = +1$, 사전 분산 $\sigma_0^2 = 1$,
+            계산 원리를 먼저 선명히 보기 위해 관측 분산은 $\hat{\sigma}_i^2 = 1$로 두었습니다. $\text{const}$는 $w_0, w_1$이 없는 항들이라 미분 시 모두
+            $0$입니다.)
+          </p>
+
+          <ol class="llla-step-list">
+            <li>
+              <span class="llla-step-num">1</span>
+              <strong>1차 편미분 (그래디언트 $\nabla \mathcal{L}$ 구하기):</strong> 연쇄 법칙(Chain Rule)으로 $w_0$와 $w_1$에 대해 각각 한 번씩
+              편미분합니다.
+              $$\frac{\partial \mathcal{L}}{\partial w_0} = \frac{1}{2}\sum_{i=1}^{4} 2\bigl(y_i - w_0 - w_1
+              z_i\bigr)\cdot(-1) + \frac{1}{2}(2w_0) = -\sum_{i=1}^{4}\bigl(y_i - w_0 - w_1 z_i\bigr) + w_0$$
+              $$\frac{\partial \mathcal{L}}{\partial w_1} = \frac{1}{2}\sum_{i=1}^{4} 2\bigl(y_i - w_0 - w_1
+              z_i\bigr)\cdot(-z_i) + \frac{1}{2}(2w_1) = -\sum_{i=1}^{4} z_i\bigl(y_i - w_0 - w_1 z_i\bigr) + w_1$$
+            </li>
+            <li>
+              <span class="llla-step-num">2</span>
+              <strong>2차 편미분 (헤시안 $\mathbf{H}$의 4개 원소 하나씩 구하기):</strong> 방금 구한 1차 편미분 식들을 $w_0$와 $w_1$으로 한 번 더 편미분합니다.
+              <ul style="margin:8px 0 0 0;">
+                <li><strong>$(1, 1)$ 성분 ($\frac{\partial^2 \mathcal{L}}{\partial w_0^2}$):</strong>
+                  $$\frac{\partial}{\partial w_0}\left[-\sum_{i=1}^{4}\bigl(y_i - w_0 - w_1 z_i\bigr) + w_0\right] =
+                  -\sum_{i=1}^{4}(-1) + 1 = \underbrace{1}_{\text{사전분포}} + \underbrace{\sum_{i=1}^{4} 1}_{=\,4} =
+                  \mathbf{5}$$
+                </li>
+                <li><strong>$(1, 2)$ 및 $(2, 1)$ 성분 (교차 편미분 $\frac{\partial^2 \mathcal{L}}{\partial w_1 \partial w_0} =
+                    \frac{\partial^2 \mathcal{L}}{\partial w_0 \partial w_1}$):</strong>
+                  $$\frac{\partial}{\partial w_1}\left[-\sum_{i=1}^{4}\bigl(y_i - w_0 - w_1 z_i\bigr) + w_0\right] =
+                  -\sum_{i=1}^{4}(-z_i) + 0 = \sum_{i=1}^{4} z_i = (-1) + (-0.5) + 0.5 + 1 = \mathbf{0}$$
+                </li>
+                <li><strong>$(2, 2)$ 성분 ($\frac{\partial^2 \mathcal{L}}{\partial w_1^2}$):</strong>
+                  $$\frac{\partial}{\partial w_1}\left[-\sum_{i=1}^{4} z_i\bigl(y_i - w_0 - w_1 z_i\bigr) + w_1\right] =
+                  -\sum_{i=1}^{4} z_i(-z_i) + 1 = \underbrace{1}_{\text{사전분포}} + \sum_{i=1}^{4} z_i^2 = 1 + (1 + 0.25 +
+                  0.25 + 1) = \mathbf{3.5}$$
+                </li>
+              </ul>
+            </li>
+            <li>
+              <span class="llla-step-num">3</span>
+              <strong>행렬 외적 공식 $\mathbf{h}_i \mathbf{h}_i^\top$과의 완벽한 일치 확인 및 역행렬 계산:</strong><br />
+              각 데이터 $i$의 특징 벡터 외적은 $\mathbf{h}_i \mathbf{h}_i^\top = \begin{pmatrix} 1 \\ z_i
+              \end{pmatrix}\begin{pmatrix} 1 &amp; z_i \end{pmatrix} = \begin{pmatrix} 1 &amp; z_i \\ z_i &amp; z_i^2
+              \end{pmatrix}$입니다.
+              4개 데이터의 행렬을 사전 정밀도 행렬 $\mathbf{I}_2$와 모두 더하면 위 스칼라 편미분 결과와 정확히 일치합니다.
+              $$\mathbf{H} = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{pmatrix} + \underbrace{\begin{pmatrix} 1 &amp;
+              -1 \\ -1 &amp; 1 \end{pmatrix}}_{i=1} + \underbrace{\begin{pmatrix} 1 &amp; -0.5 \\ -0.5 &amp; 0.25
+              \end{pmatrix}}_{i=2} + \underbrace{\begin{pmatrix} 1 &amp; 0.5 \\ 0.5 &amp; 0.25 \end{pmatrix}}_{i=3} +
+              \underbrace{\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 1 \end{pmatrix}}_{i=4} = \begin{pmatrix} 1+4 &amp; 0 \\ 0
+              &amp; 1+2.5 \end{pmatrix} = \begin{pmatrix} 5 &amp; 0 \\ 0 &amp; 3.5 \end{pmatrix}$$
+              대각행렬이므로 역행렬 $\boldsymbol{\Sigma} = \mathbf{H}^{-1}$은 대각 원소의 역수만 취하면 됩니다.
+              $$\boldsymbol{\Sigma} = \mathbf{H}^{-1} = \begin{pmatrix} 1/5 &amp; 0 \\ 0 &amp; 1/3.5 \end{pmatrix} =
+              \begin{pmatrix} 0.20 &amp; 0 \\ 0 &amp; 0.2857 \end{pmatrix}$$
+              <em>핵심 관찰:</em> 마지막 층이 선형이기 때문에 2차 편미분 과정에서 <strong>가중치 $\mathbf{w}$와 정답 $y_i$가 모두 사라지고, 오직 입력 특징
+                $\mathbf{h}_i$와 관측 분산 $\hat{\sigma}_i^2$만 남습니다.</strong>
+            </li>
+            <li>
+              <span class="llla-step-num">4</span>
+              <strong>테스트 입력 2가지 비교 (평수기 ID vs. 사상 초유의 극한 폭우 OOD):</strong>
+              <ul style="margin:8px 0 0 0;">
+                <li><strong>사례 A — 평수기 입력 ($z^* = 0.5$, 학습 범위 내부):</strong>
+                  $$\widehat{\text{EU}} = \begin{bmatrix} 1 &amp; 0.5 \end{bmatrix} \begin{pmatrix} 0.20 &amp; 0 \\ 0
+                  &amp; 0.2857 \end{pmatrix} \begin{bmatrix} 1 \\ 0.5 \end{bmatrix} = 0.20 + (0.5)^2 \times 0.2857 =
+                  \mathbf{0.271}$$
+                </li>
+                <li><strong>사례 B — 사상 초유의 극한 폭우 ($z^* = 4.0$, 학습 범위 밖 OOD):</strong>
+                  $$\widehat{\text{EU}} = \begin{bmatrix} 1 &amp; 4.0 \end{bmatrix} \begin{pmatrix} 0.20 &amp; 0 \\ 0
+                  &amp; 0.2857 \end{pmatrix} \begin{bmatrix} 1 \\ 4.0 \end{bmatrix} = 0.20 + (4.0)^2 \times 0.2857 =
+                  \mathbf{4.771}$$
+                </li>
+              </ul>
+              학습 데이터에서 멀리 떨어진 극한 폭우($z^*=4.0$)가 들어오자, 재학습이나 앙상블 없이도 <strong>$\widehat{\text{EU}}$가 평수기 대비 약 17.6배로 자동
+                증가</strong>합니다.
+            </li>
+          </ol>
+
+          <h3>5.2 이분산 가중치 $\frac{1}{\hat{\sigma}_i^2}$가 실제로 다를 때는 어떻게 변할까?</h3>
+          <p>
+            위 예시에서는 계산을 단순화하려 모든 $\hat{\sigma}_i^2 = 1$로 두었지만, 실제 수문 데이터에서는 <strong>평온한 구간($z=\pm 0.5$)은 관측 오차가
+              작고($\hat{\sigma}^2 = 0.5$), 유량이 큰 바깥쪽 구간($z=\pm 1.0$)은 관측 오차가 큽니다($\hat{\sigma}^2 = 2.0$).</strong>
+            이 이분산 분산을 $\mathbf{H} = \mathbf{I}_2 + \sum_{i=1}^{4}
+            \frac{1}{\hat{\sigma}_i^2}\mathbf{h}_i\mathbf{h}_i^\top$에 그대로 대입해 보면 흥미로운 결과가 나옵니다.
+          </p>
+          <div class="llla-eq-box teal">
+            <div class="llla-eq-label">이분산 관측 오차 ($\hat{\sigma}^2 = [2.0,\; 0.5,\; 0.5,\; 2.0]$) 반영 시 헤시안 변화</div>
+            $$\mathbf{H}_{\text{het}} = \begin{pmatrix} 1 &amp; 0 \\ 0 &amp; 1 \end{pmatrix} +
+            \underbrace{\frac{1}{2}\begin{pmatrix} 1 &amp; -1 \\ -1 &amp; 1 \end{pmatrix}}_{z=-1,\;\sigma^2=2} +
+            \underbrace{2\begin{pmatrix} 1 &amp; -0.5 \\ -0.5 &amp; 0.25 \end{pmatrix}}_{z=-0.5,\;\sigma^2=0.5} +
+            \underbrace{2\begin{pmatrix} 1 &amp; 0.5 \\ 0.5 &amp; 0.25 \end{pmatrix}}_{z=0.5,\;\sigma^2=0.5} +
+            \underbrace{\frac{1}{2}\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 1 \end{pmatrix}}_{z=1,\;\sigma^2=2} =
+            \begin{pmatrix} 6.0 &amp; 0 \\ 0 &amp; 3.0 \end{pmatrix}$$
+            $$\boldsymbol{\Sigma}_{\text{het}} = \mathbf{H}_{\text{het}}^{-1} = \begin{pmatrix} 0.1667 &amp; 0 \\ 0
+            &amp; 0.3333 \end{pmatrix} \quad \Longrightarrow \quad \widehat{\text{EU}}(0.5) = \mathbf{0.250},\quad
+            \widehat{\text{EU}}(4.0) = \mathbf{5.500}$$
+          </div>
+          <div class="llla-callout teal">
+            <div class="llla-callout-title">이분산 가중치 $\frac{1}{\hat{\sigma}_i^2}$가 주는 수문·물리적 직관</div>
+            평균 분산의 합은 똑같아도, <strong>기울기($w_1$) 추정에 결정적인 바깥쪽($z=\pm 1$) 데이터의 관측 오차가 커지면($\sigma^2=2.0$)</strong> 그 샘플들의
+            가중치 $\frac{1}{\hat{\sigma}_i^2} = 0.5$가 줄어들어 기울기 곡률 $H_{11}$이 $3.5 \to 3.0$으로 감소합니다.
+            그 결과 기울기 분산 $\Sigma_{11}$이 커지고, 극한 폭우($z^*=4.0$) 외삽 시 Epistemic 불확실성이 $4.77 \to 5.50$으로 더 크게 벌어집니다.
+            즉, <strong>“고수위 구간의 관측 오차가 시끄러울수록, 그 바깥 극한 홍수를 외삽할 때의 인식론적 불확실성(Epistemic)도 더 크게 남는다”</strong>는 상식이 수식에 자동으로
+            반영됩니다.
+          </div>
+
+          <!-- 시뮬레이터 2: 이분산 LLLA 외삽(OOD) 예측 구간 시뮬레이터 -->
+          <div class="llla-sim-box">
+            <div class="llla-sim-header">
+              <div class="llla-sim-title">직관 체험 ② — 수문 이분산 LLLA 외삽(OOD) 불확실성 시뮬레이터</div>
+              <div class="llla-preset-row">
+                <button type="button" class="llla-preset-btn llla-sim2-preset" data-prior="1.0" data-noise="0.7"
+                  data-z="0.5">평수기 (ID, $z^*=0.5$)</button>
+                <button type="button" class="llla-preset-btn llla-sim2-preset" data-prior="1.0" data-noise="0.7"
+                  data-z="3.8">극한 폭우 (OOD, $z^*=3.8$)</button>
+                <button type="button" class="llla-preset-btn llla-sim2-preset" data-prior="0.3" data-noise="1.6"
+                  data-z="3.0">고노이즈 관측 환경</button>
+              </div>
+            </div>
+
+            <div class="llla-sim-canvas-wrap">
+              <canvas id="lllaSimCanvas" class="llla-canvas"
+                aria-label="강우 지수 z에 따른 LLLA Aleatoric과 Epistemic 예측 구간 그래프"></canvas>
+              <div class="llla-sim-legend">
+                <span class="llla-legend-item"><span class="llla-swatch" style="background:#1d4ed8;"></span> 평균 예측
+                  $\hat{\mu}(z)$</span>
+                <span class="llla-legend-item"><span class="llla-swatch band"
+                    style="background:rgba(15, 118, 110, 0.28);"></span> Aleatoric 구간 ($\pm
+                  2\sqrt{\widehat{\text{AU}}}$)</span>
+                <span class="llla-legend-item"><span class="llla-swatch band"
+                    style="background:rgba(29, 78, 216, 0.16);"></span> 총 불확실성 ($\pm 2\sqrt{\widehat{\text{AU}} +
+                  \widehat{\text{EU}}}$)</span>
+                <span class="llla-legend-item"><span class="llla-swatch"
+                    style="background:#e11d48; border-top:2px dashed #e11d48; height:0;"></span> 선택한 테스트 입력 $z^*$</span>
+              </div>
+            </div>
+
+            <div class="llla-sim-stats">
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">헤시안 대각 $(H_{00}, H_{11})$</div>
+                <div class="llla-stat-val" id="lllaStatH">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">사후 분산 $(\Sigma_{00}, \Sigma_{11})$</div>
+                <div class="llla-stat-val" id="lllaStatSig">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">$z^*$의 Aleatoric ($\widehat{\text{AU}}$)</div>
+                <div class="llla-stat-val" id="lllaStatAU">-</div>
+              </div>
+              <div class="llla-stat-card">
+                <div class="llla-stat-label">$z^*$의 Epistemic ($\widehat{\text{EU}}$)</div>
+                <div class="llla-stat-val" id="lllaStatEU">-</div>
+              </div>
+            </div>
+
+            <div class="llla-controls">
+              <div class="llla-ctrl-item">
+                <div class="llla-ctrl-top">
+                  <label for="sliderPrior">사전 정밀도 $1/\sigma_0^2$ (L2 강도)</label>
+                  <span id="valPrior">1.00</span>
+                </div>
+                <input type="range" id="sliderPrior" min="0.10" max="4.00" step="0.10" value="1.00" />
+                <div class="llla-ctrl-hint">작을수록 사전 제약이 약해져 외삽 Epistemic이 더 빨리 벌어짐</div>
+              </div>
+              <div class="llla-ctrl-item">
+                <div class="llla-ctrl-top">
+                  <label for="sliderNoise">관측 노이즈 스케일 ($\sigma_{\text{base}}$)</label>
+                  <span id="valNoise">0.70</span>
+                </div>
+                <input type="range" id="sliderNoise" min="0.30" max="2.00" step="0.05" value="0.70" />
+                <div class="llla-ctrl-hint">관측이 시끄러울수록 $\frac{1}{\hat{\sigma}_i^2}$가 작아져 $\widehat{\text{AU}}$와
+                  $\widehat{\text{EU}}$가 함께 증가</div>
+              </div>
+              <div class="llla-ctrl-item">
+                <div class="llla-ctrl-top">
+                  <label for="sliderZ">테스트 강우 지수 $z^*$</label>
+                  <span id="valZ">0.50</span>
+                </div>
+                <input type="range" id="sliderZ" min="-2.50" max="4.20" step="0.10" value="0.50" />
+                <div class="llla-ctrl-hint">학습 구간 $[-1.2, +1.2]$ 밖으로 갈수록 $\widehat{\text{EU}}$가 이차함수로 급증</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 6 -->
+        <!-- ===================================================================== -->
+        <section id="sec6">
+          <h2>6. PyTorch 구현 코드 (Softplus &amp; 로그분산 헤드 공용), 장단점 및 참고문헌</h2>
+
+          <h3>6.1 PyTorch 사후 장착(Post-hoc) 구현 코드</h3>
+          <p>
+            이미 <code class="llla-inline">GNLL + L2</code>로 학습이 끝난 2-헤드 모델에 이분산 LLLA(옵션 A)를 사후 장착하는 코드입니다.
+            기존 BNN에서 흔히 쓰는 <strong>로그분산 헤드(<code class="llla-inline">head_type="logvar"</code>)</strong>와
+            <strong>Softplus 헤드(<code class="llla-inline">head_type="softplus"</code>)</strong>를 모두 지원하며,
+            로그분산 헤드 사용 시 극단적인 음수 <code class="llla-inline">logvar</code>가 헤시안을 압도하는 현상을 막기 위해 안전 클램핑을 포함했습니다.
+          </p>
+          <pre class="llla-code"><code>import torch
+import torch.nn.functional as F
+
+class HeteroscedasticLLLA:
+    """학습 완료된 2-헤드 회귀 모델의 평균 헤드에 LLLA(옵션 A)를 사후 장착"""
+    def __init__(self, model, head_type="logvar", prior_precision=1.0,
+                 eps=1e-6, logvar_clamp=(-10.0, 10.0)):
+        assert head_type in ("logvar", "softplus")
+        self.model = model
+        self.head_type = head_type
+        self.prior_precision = prior_precision  # 1 / sigma_0^2 (L2 정규화 강도 대응)
+        self.eps = eps
+        self.logvar_clamp = logvar_clamp
+        self.sigma_post = None                  # 사후 공분산 행렬 Sigma = H^{-1}
+
+    def _to_variance(self, raw_var_out):
+        raw = raw_var_out.squeeze(-1)
+        if self.head_type == "logvar":
+            lo, hi = self.logvar_clamp
+            return torch.exp(raw.clamp(lo, hi))
+        return F.softplus(raw) + self.eps
+
+    @torch.no_grad()
+    def fit(self, train_loader, device="cpu"):
+        """1단계 완료 후, 학습 데이터셋을 1회 순회해 헤시안 H와 역행렬 Sigma 산출"""
+        self.model.eval()
+        H = None
+
+        for x, _ in train_loader:
+            x = x.to(device)
+            # 백본 특징 h(x): (B, D_feat), 분산/로그분산 헤드 원시 출력: (B, 1)
+            h_feat, raw_var_out = self.model.forward_features_and_var(x)
+            au_var = self._to_variance(raw_var_out)               # (B,)
+
+            # 절편항(bias) 불확실성 포함을 위해 마지막 열에 1 추가 -> (B, D_feat + 1)
+            ones = torch.ones((h_feat.size(0), 1), device=device, dtype=h_feat.dtype)
+            h = torch.cat([h_feat, ones], dim=-1)                 # (B, D)
+
+            if H is None:
+                D = h.size(-1)
+                H = self.prior_precision * torch.eye(D, device=device, dtype=h.dtype)
+
+            # 가중 외적 누적: sum_i (1 / sigma_i^2) * h_i h_i^T
+            weighted_h = h / au_var.unsqueeze(-1)                 # (B, D)
+            H += weighted_h.T @ h                                 # (D, D)
+
+        # 수치적으로 안정적인 Cholesky 분해로 역행렬 Sigma = H^{-1} 계산
+        L = torch.linalg.cholesky(H)
+        self.sigma_post = torch.cholesky_inverse(L)               # (D, D)
+
+    @torch.no_grad()
+    def predict(self, x):
+        """단일 순전파(1회 계산)로 예측 평균, Aleatoric, Epistemic 동시 반환"""
+        self.model.eval()
+        h_feat, mu, raw_var_out = self.model.forward_all(x)
+        au_var = self._to_variance(raw_var_out)                   # Aleatoric: sigma^2(x)
+
+        ones = torch.ones((h_feat.size(0), 1), device=x.device, dtype=h_feat.dtype)
+        h = torch.cat([h_feat, ones], dim=-1)                     # (B, D)
+
+        # 배치 단위 이차형식: EU_i = h_i^T @ Sigma @ h_i
+        eu_var = torch.einsum("bi,ij,bj->b", h, self.sigma_post, h).clamp_min(0.0)
+        return mu.squeeze(-1), au_var, eu_var</code></pre>
+
+          <h3>6.2 LLLA의 장단점 최종 정리</h3>
+          <div class="llla-grid-2">
+            <div class="llla-card" style="border-top:3px solid #0f766e;">
+              <h4>장점</h4>
+              <ul style="margin-bottom:0;">
+                <li><strong>완전한 사후(Post-hoc) 적용:</strong> 이미 학습해 둔 LSTM, GRU, DLinear 모델의 가중치를 건드리지 않고, 학습 데이터셋을 단 1회만
+                  통과시켜 바로 장착 가능</li>
+                <li><strong>단일 순전파 추론 (비용 1배):</strong> 앙상블($M$배)이나 MC Dropout($T$배) 없이 행렬 곱 한 번으로 실시간 홍수 예보에서도 즉시
+                  $\widehat{\text{AU}}$와 $\widehat{\text{EU}}$ 산출</li>
+                <li><strong>마지막 층 선형성으로 정확한 헤시안 보장:</strong> 역행렬 크기가 작고(예: $128 \times 128$) 항상 양의 정부호라 수치적으로 매우 안정적
+                </li>
+              </ul>
+            </div>
+            <div class="llla-card" style="border-top:3px solid #be123c;">
+              <h4>단점 및 실무 유의점</h4>
+              <ul style="margin-bottom:0;">
+                <li><strong>백본 불확실성 무시 (특징 붕괴 위험):</strong> 앞단 시계열 인코더가 사상 초유의 극한 홍수 입력을 평수기와 똑같은 특징 벡터
+                  $\mathbf{h}(x^*)$로 압축해 버리면, 마지막 층 헤시안만으로는 OOD를 감지하지 못함</li>
+                <li><strong>단일 봉우리 근사 한계:</strong> 손실 지형의 수많은 봉우리 중 $\theta_{\text{MAP}}$ 한 곳 주변의 곡률만 재므로, 다봉 사후분포를 탐색하는
+                  Deep Ensembles보다는 외삽 다양성이 제한적</li>
+                <li><strong>사전 정밀도($1/\sigma_0^2$) 민감도:</strong> 이 값에 따라 $\widehat{\text{EU}}$의 전체 스케일이 크게 달라지므로 검증셋
+                  NLL/CRPS 또는 주변우도(marginal likelihood) 기반 튜닝이 필요</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="llla-ref">
+            <strong>주요 참고 문헌</strong>
+            <ul style="margin:8px 0 0 0;">
+              <li>Daxberger, E., Kristiadi, A., Immer, A., Eschenhagen, R., Bauer, M., &amp; Hennig, P. (2021).
+                <em>Laplace Redux — Effortless Bayesian Deep Learning</em>. NeurIPS 2021.
+              </li>
+              <li>Immer, A., Palumbo, E., Marx, A., &amp; Vogt, J. E. (2023). <em>Effective Bayesian Heteroscedastic
+                  Regression with Deep Neural Networks</em>. NeurIPS 2023.</li>
+              <li>Kristiadi, A., Hein, M., &amp; Hennig, P. (2020). <em>Being Bayesian, Even Just a Bit, Fixes
+                  Overconfidence in ReLU Networks</em>. ICML 2020.</li>
+              <li>MacKay, D. J. C. (1992). <em>A Practical Bayesian Framework for Backpropagation Networks</em>. Neural
+                Computation, 4(3), 448–472.</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- 인터랙티브 시뮬레이터 스크립트 2종 (순수 바닐라 JS, Blogger & GitHub Pages 공용) -->
+      <script>
+        (function () {
+          /* =========================================================
+             시뮬레이터 1: 1D 곡률 H vs 포물선 손실 & 라플라스 사후분포
+             ========================================================= */
+          var cCanvas = document.getElementById('curvSimCanvas');
+          if (cCanvas) {
+            var cCtx = cCanvas.getContext('2d');
+            var sliderH = document.getElementById('sliderH');
+            var sliderDt = document.getElementById('sliderDt');
+            var valH = document.getElementById('valH');
+            var valDt = document.getElementById('valDt');
+            var curvStatH = document.getElementById('curvStatH');
+            var curvStatVar = document.getElementById('curvStatVar');
+            var curvStatStd = document.getElementById('curvStatStd');
+            var curvStatSlope = document.getElementById('curvStatSlope');
+
+            function renderCurv() {
+              var H = parseFloat(sliderH.value);
+              var dt = parseFloat(sliderDt.value);
+              var variance = 1.0 / H;
+              var std = Math.sqrt(variance);
+              var slope = H * dt;
+
+              valH.textContent = H.toFixed(1);
+              valDt.textContent = dt.toFixed(2);
+              curvStatH.textContent = H.toFixed(2);
+              curvStatVar.textContent = variance.toFixed(3);
+              curvStatStd.textContent = std.toFixed(3);
+              curvStatSlope.textContent = (slope >= 0 ? '+' : '') + slope.toFixed(2);
+
+              var dpr = window.devicePixelRatio || 1;
+              var rect = cCanvas.getBoundingClientRect();
+              var cssW = Math.max(280, rect.width);
+              var cssH = rect.height || 290;
+              cCanvas.width = Math.round(cssW * dpr);
+              cCanvas.height = Math.round(cssH * dpr);
+              cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+              var padL = 46, padR = 46, padT = 18, padB = 34;
+              var plotW = cssW - padL - padR;
+              var plotH = cssH - padT - padB;
+
+              var xMin = -2.2, xMax = 2.2;
+              var lossMax = 6.0;
+              var pdfPeak = 1.0 / (Math.sqrt(2 * Math.PI) * std);
+              var pdfMax = Math.max(1.2, pdfPeak * 1.18);
+
+              function toX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
+              function toYPdf(v) { return padT + plotH - (v / pdfMax) * plotH; }
+
+              cCtx.clearRect(0, 0, cssW, cssH);
+
+              // 격자
+              cCtx.strokeStyle = '#e2e8f0';
+              cCtx.lineWidth = 1;
+              cCtx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+              for (var g = 0; g <= 4; g++) {
+                var py = padT + plotH - (plotH * g) / 4;
+                cCtx.beginPath();
+                cCtx.moveTo(padL, py);
+                cCtx.lineTo(padL + plotW, py);
+                cCtx.stroke();
+                cCtx.fillStyle = '#1d4ed8';
+                cCtx.textAlign = 'right';
+                cCtx.fillText(((lossMax * g) / 4).toFixed(1), padL - 6, py + 4);
+                cCtx.fillStyle = '#0f766e';
+                cCtx.textAlign = 'left';
+                cCtx.fillText(((pdfMax * g) / 4).toFixed(2), padL + plotW + 6, py + 4);
+              }
+
+              var xTicks = [-2, -1, 0, 1, 2];
+              for (var t = 0; t < xTicks.length; t++) {
+                var px = toX(xTicks[t]);
+                cCtx.beginPath();
+                cCtx.strokeStyle = (xTicks[t] === 0) ? '#cbd5e1' : '#f1f5f9';
+                cCtx.moveTo(px, padT);
+                cCtx.lineTo(px, padT + plotH);
+                cCtx.stroke();
+                cCtx.fillStyle = '#64748b';
+                cCtx.textAlign = 'center';
+                cCtx.fillText(xTicks[t] === 0 ? 'θ_MAP (0)' : String(xTicks[t]), px, padT + plotH + 18);
+              }
+
+              // 축선
+              cCtx.strokeStyle = '#94a3b8';
+              cCtx.lineWidth = 1.2;
+              cCtx.beginPath();
+              cCtx.moveTo(padL, padT);
+              cCtx.lineTo(padL, padT + plotH);
+              cCtx.lineTo(padL + plotW, padT + plotH);
+              cCtx.lineTo(padL + plotW, padT);
+              cCtx.stroke();
+
+              // 사후분포 면적 채우기
+              var N = 220;
+              cCtx.beginPath();
+              cCtx.moveTo(toX(xMin), toYPdf(0));
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var p = (1.0 / (Math.sqrt(2 * Math.PI) * std)) * Math.exp(-0.5 * H * x * x);
+                cCtx.lineTo(toX(x), toYPdf(p));
+              }
+              cCtx.lineTo(toX(xMax), toYPdf(0));
+              cCtx.closePath();
+              cCtx.fillStyle = 'rgba(15, 118, 110, 0.13)';
+              cCtx.fill();
+
+              // 사후분포 곡선
+              cCtx.strokeStyle = '#0f766e';
+              cCtx.lineWidth = 2.4;
+              cCtx.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var p = (1.0 / (Math.sqrt(2 * Math.PI) * std)) * Math.exp(-0.5 * H * x * x);
+                if (i === 0) cCtx.moveTo(toX(x), toYPdf(p));
+                else cCtx.lineTo(toX(x), toYPdf(p));
+              }
+              cCtx.stroke();
+
+              // 포물선 손실 곡선 (클리핑 영역 내부)
+              cCtx.save();
+              cCtx.beginPath();
+              cCtx.rect(padL, padT, plotW, plotH);
+              cCtx.clip();
+
+              cCtx.strokeStyle = '#1d4ed8';
+              cCtx.lineWidth = 2.6;
+              cCtx.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var L = 0.5 * H * x * x;
+                var py = padT + plotH - (L / lossMax) * plotH;
+                if (i === 0) cCtx.moveTo(toX(x), py);
+                else cCtx.lineTo(toX(x), py);
+              }
+              cCtx.stroke();
+
+              // 선택한 지점 dt에서의 접선 그리기
+              var Ldt = 0.5 * H * dt * dt;
+              var dxSpan = 0.65;
+              var x1 = dt - dxSpan, y1 = Ldt + slope * (-dxSpan);
+              var x2 = dt + dxSpan, y2 = Ldt + slope * (dxSpan);
+              cCtx.strokeStyle = '#e11d48';
+              cCtx.lineWidth = 2.0;
+              cCtx.setLineDash([5, 4]);
+              cCtx.beginPath();
+              cCtx.moveTo(toX(x1), padT + plotH - (y1 / lossMax) * plotH);
+              cCtx.lineTo(toX(x2), padT + plotH - (y2 / lossMax) * plotH);
+              cCtx.stroke();
+              cCtx.setLineDash([]);
+
+              // 접점 점 표시
+              if (Ldt <= lossMax) {
+                cCtx.fillStyle = '#e11d48';
+                cCtx.beginPath();
+                cCtx.arc(toX(dt), padT + plotH - (Ldt / lossMax) * plotH, 4.5, 0, Math.PI * 2);
+                cCtx.fill();
+              }
+              cCtx.restore();
+            }
+
+            sliderH.addEventListener('input', renderCurv);
+            sliderDt.addEventListener('input', renderCurv);
+            var cBtns = document.querySelectorAll('.llla-guide-root .llla-preset-btn[data-h]');
+            for (var b = 0; b < cBtns.length; b++) {
+              cBtns[b].addEventListener('click', function () {
+                sliderH.value = this.getAttribute('data-h');
+                sliderDt.value = this.getAttribute('data-dt');
+                renderCurv();
+              });
+            }
+            window.addEventListener('resize', renderCurv);
+            renderCurv();
+          }
+
+          /* =========================================================
+             시뮬레이터 2: 수문 이분산 LLLA 외삽(OOD) 불확실성 시뮬레이터
+             ========================================================= */
+          var lCanvas = document.getElementById('lllaSimCanvas');
+          if (lCanvas) {
+            var lCtx = lCanvas.getContext('2d');
+            var sliderPrior = document.getElementById('sliderPrior');
+            var sliderNoise = document.getElementById('sliderNoise');
+            var sliderZ = document.getElementById('sliderZ');
+
+            var valPrior = document.getElementById('valPrior');
+            var valNoise = document.getElementById('valNoise');
+            var valZ = document.getElementById('valZ');
+
+            var statH = document.getElementById('lllaStatH');
+            var statSig = document.getElementById('lllaStatSig');
+            var statAU = document.getElementById('lllaStatAU');
+            var statEU = document.getElementById('lllaStatEU');
+
+            var trainZ = [-1.2, -0.9, -0.6, -0.3, 0.0, 0.3, 0.6, 0.9, 1.2];
+            var trainY = [1.4, 2.2, 2.4, 3.3, 3.8, 4.7, 5.1, 6.2, 6.6];
+
+            function auVariance(z, sigmaBase) {
+              var s = sigmaBase * (0.65 + 0.22 * Math.max(0, z + 1.2));
+              return s * s;
+            }
+
+            function muPred(z) {
+              return 3.9 + 2.1 * z;
+            }
+
+            function renderLLLA() {
+              var priorPrec = parseFloat(sliderPrior.value);
+              var sigmaBase = parseFloat(sliderNoise.value);
+              var zStar = parseFloat(sliderZ.value);
+
+              valPrior.textContent = priorPrec.toFixed(2);
+              valNoise.textContent = sigmaBase.toFixed(2);
+              valZ.textContent = zStar.toFixed(2);
+
+              var H00 = priorPrec, H01 = 0.0, H11 = priorPrec;
+              for (var i = 0; i < trainZ.length; i++) {
+                var zi = trainZ[i];
+                var w = 1.0 / auVariance(zi, sigmaBase);
+                H00 += w * 1.0;
+                H01 += w * zi;
+                H11 += w * zi * zi;
+              }
+
+              var det = H00 * H11 - H01 * H01;
+              var S00 = H11 / det;
+              var S01 = -H01 / det;
+              var S11 = H00 / det;
+
+              function euVariance(z) {
+                return Math.max(0, S00 + 2 * S01 * z + S11 * z * z);
+              }
+
+              var auStar = auVariance(zStar, sigmaBase);
+              var euStar = euVariance(zStar);
+
+              statH.textContent = H00.toFixed(2) + ', ' + H11.toFixed(2);
+              statSig.textContent = S00.toFixed(3) + ', ' + S11.toFixed(3);
+              statAU.textContent = auStar.toFixed(2);
+              statEU.textContent = euStar.toFixed(2);
+
+              var dpr = window.devicePixelRatio || 1;
+              var rect = lCanvas.getBoundingClientRect();
+              var cssW = Math.max(280, rect.width);
+              var cssH = rect.height || 290;
+              lCanvas.width = Math.round(cssW * dpr);
+              lCanvas.height = Math.round(cssH * dpr);
+              lCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+              var padL = 46, padR = 18, padT = 20, padB = 34;
+              var plotW = cssW - padL - padR;
+              var plotH = cssH - padT - padB;
+
+              var xMin = -2.6, xMax = 4.4;
+              var yMin = -6.0, yMax = 24.0;
+
+              function toX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
+              function toY(y) { return padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH; }
+
+              lCtx.clearRect(0, 0, cssW, cssH);
+
+              var idLeft = toX(-1.2);
+              var idRight = toX(1.2);
+              lCtx.fillStyle = 'rgba(241, 245, 249, 0.85)';
+              lCtx.fillRect(idLeft, padT, idRight - idLeft, plotH);
+              lCtx.fillStyle = '#64748b';
+              lCtx.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+              lCtx.textAlign = 'center';
+              lCtx.fillText('학습 구간 (ID)', (idLeft + idRight) / 2, padT + 14);
+              lCtx.fillStyle = '#94a3b8';
+              lCtx.fillText('외삽 구간 (OOD)', (idRight + padL + plotW) / 2, padT + 14);
+
+              lCtx.strokeStyle = '#e2e8f0';
+              lCtx.lineWidth = 1;
+              var yTicks = [-5, 0, 5, 10, 15, 20];
+              for (var k = 0; k < yTicks.length; k++) {
+                var py = toY(yTicks[k]);
+                lCtx.beginPath();
+                lCtx.moveTo(padL, py);
+                lCtx.lineTo(padL + plotW, py);
+                lCtx.stroke();
+                lCtx.fillStyle = '#64748b';
+                lCtx.textAlign = 'right';
+                lCtx.fillText(String(yTicks[k]), padL - 6, py + 4);
+              }
+
+              var xTicks = [-2, -1, 0, 1, 2, 3, 4];
+              for (var t = 0; t < xTicks.length; t++) {
+                var px = toX(xTicks[t]);
+                lCtx.beginPath();
+                lCtx.strokeStyle = '#f1f5f9';
+                lCtx.moveTo(px, padT);
+                lCtx.lineTo(px, padT + plotH);
+                lCtx.stroke();
+                lCtx.fillStyle = '#64748b';
+                lCtx.textAlign = 'center';
+                lCtx.fillText(String(xTicks[t]), px, padT + plotH + 18);
+              }
+
+              lCtx.strokeStyle = '#94a3b8';
+              lCtx.lineWidth = 1.2;
+              lCtx.beginPath();
+              lCtx.moveTo(padL, padT);
+              lCtx.lineTo(padL, padT + plotH);
+              lCtx.lineTo(padL + plotW, padT + plotH);
+              lCtx.stroke();
+
+              var N = 220;
+              var xs = [], mus = [], auSd = [], totSd = [];
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var au = auVariance(x, sigmaBase);
+                var eu = euVariance(x);
+                xs.push(x);
+                mus.push(muPred(x));
+                auSd.push(Math.sqrt(au));
+                totSd.push(Math.sqrt(au + eu));
+              }
+
+              lCtx.save();
+              lCtx.beginPath();
+              lCtx.rect(padL, padT, plotW, plotH);
+              lCtx.clip();
+
+              lCtx.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var px = toX(xs[i]), py = toY(mus[i] + 2 * totSd[i]);
+                if (i === 0) lCtx.moveTo(px, py); else lCtx.lineTo(px, py);
+              }
+              for (var i = N; i >= 0; i--) {
+                lCtx.lineTo(toX(xs[i]), toY(mus[i] - 2 * totSd[i]));
+              }
+              lCtx.closePath();
+              lCtx.fillStyle = 'rgba(29, 78, 216, 0.16)';
+              lCtx.fill();
+
+              lCtx.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var px = toX(xs[i]), py = toY(mus[i] + 2 * auSd[i]);
+                if (i === 0) lCtx.moveTo(px, py); else lCtx.lineTo(px, py);
+              }
+              for (var i = N; i >= 0; i--) {
+                lCtx.lineTo(toX(xs[i]), toY(mus[i] - 2 * auSd[i]));
+              }
+              lCtx.closePath();
+              lCtx.fillStyle = 'rgba(15, 118, 110, 0.28)';
+              lCtx.fill();
+
+              lCtx.strokeStyle = '#1d4ed8';
+              lCtx.lineWidth = 2.4;
+              lCtx.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var px = toX(xs[i]), py = toY(mus[i]);
+                if (i === 0) lCtx.moveTo(px, py); else lCtx.lineTo(px, py);
+              }
+              lCtx.stroke();
+
+              lCtx.fillStyle = '#0f172a';
+              for (var i = 0; i < trainZ.length; i++) {
+                lCtx.beginPath();
+                lCtx.arc(toX(trainZ[i]), toY(trainY[i]), 3.6, 0, Math.PI * 2);
+                lCtx.fill();
+              }
+
+              var pxStar = toX(zStar);
+              lCtx.strokeStyle = '#e11d48';
+              lCtx.lineWidth = 1.8;
+              lCtx.setLineDash([5, 4]);
+              lCtx.beginPath();
+              lCtx.moveTo(pxStar, padT);
+              lCtx.lineTo(pxStar, padT + plotH);
+              lCtx.stroke();
+              lCtx.setLineDash([]);
+
+              lCtx.fillStyle = '#e11d48';
+              lCtx.beginPath();
+              lCtx.arc(pxStar, toY(muPred(zStar)), 4.8, 0, Math.PI * 2);
+              lCtx.fill();
+
+              lCtx.restore();
+            }
+
+            sliderPrior.addEventListener('input', renderLLLA);
+            sliderNoise.addEventListener('input', renderLLLA);
+            sliderZ.addEventListener('input', renderLLLA);
+
+            var lBtns = document.querySelectorAll('.llla-guide-root .llla-sim2-preset');
+            for (var p = 0; p < lBtns.length; p++) {
+              lBtns[p].addEventListener('click', function () {
+                sliderPrior.value = this.getAttribute('data-prior');
+                sliderNoise.value = this.getAttribute('data-noise');
+                sliderZ.value = this.getAttribute('data-z');
+                renderLLLA();
+              });
+            }
+            window.addEventListener('resize', renderLLLA);
+            renderLLLA();
+          }
+        })();
+      </script>
+
+      <!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
+
+    </main>
+    <footer class="gh-page-footer">
+      GitHub Pages (github.io) 단독 게시용 HTML 문서 · 내부 주석 구간은 Google Blogger HTML 보기에 바로 붙여넣어 사용할 수 있습니다.
+    </footer>
+  </div>
+</body>
+
+</html>

@@ -19,12 +19,66 @@
     .standalone-shell {
       padding: 28px 16px 60px;
     }
+
+    .back-nav {
+      max-width: 820px;
+      margin: 0 auto 1.25rem auto;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #475569;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      color: #2563eb;
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+
+    @media print {
+      .back-nav {
+        display: none;
+      }
+    }
   </style>
 </head>
 
 <body>
   <div class="standalone-shell">
+    <nav class="back-nav">
+      <a class="back-btn" href="index.html">← 목록으로 돌아가기</a>
+      <div class="nav-actions">
+        <a class="back-btn" href="Statistical_testing_02_holm_bonferroni_guide.html">다음: Holm–Bonferroni 보정 →</a>
+      </div>
+    </nav>
 
+    <!-- 권장 구글 블로그(Blogger) 글 제목: 통계 초보자를 위한 Wilcoxon 부호순위 검정 -->
     <!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
     <style>
       #wsr-blog-post {

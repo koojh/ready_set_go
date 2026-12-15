@@ -24,4 +24,34 @@
   <url>
     <loc>https://koojh.github.io/ready_set_go/self_attention_guide_en.html</loc>
   </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/transformer_architecture_ko.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/transformer_architecture_en.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/Statistical_testing_01_wilcoxon_signed_rank_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/Statistical_testing_02_holm_bonferroni_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/Statistical_testing_03_friedman_iman_davenport_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/Statistical_testing_04_nemenyi_cd_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/crps_easy_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/crps_gaussian_mixture.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/cmal_mdn_uncertainty_guide.html</loc>
+  </url>
+  <url>
+    <loc>https://koojh.github.io/ready_set_go/llla_laplace_uncertainty_guide.html</loc>
+  </url>
 </urlset>
