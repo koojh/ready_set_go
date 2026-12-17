@@ -773,18 +773,18 @@
         <!-- 제목 헤더 -->
         <header class="der-hero">
           <div class="der-badge-row">
-            <span class="der-badge">수문 딥러닝 UQ</span>
+            <span class="der-badge">수문 딥러닝 불확실성 정량화 (UQ)</span>
             <span class="der-badge indigo">Deep Evidential Regression (DER)</span>
             <span class="der-badge teal">켤레 사전분포 · Normal-Inverse-Gamma (NIG) · Student-$t$</span>
             <span class="der-badge rose">과잉 매개변수화 · OOD 비식별성</span>
           </div>
           <h1 class="der-title">Deep Evidential Regression(DER)</h1>
           <p class="der-subtitle">
-            앙상블($M$개 학습)이나 MC Dropout($T$회 추론), 심지어 헤시안 역행렬(LLLA)조차 계산하지 않고 단 1회 순전파로 Aleatoric과 Epistemic을 동시에 뽑아낼 수
+            앙상블($M$개 학습)이나 Monte Carlo(MC) Dropout($T$회 추론), 심지어 마지막 층 라플라스 근사(LLLA: Last-Layer Laplace Approximation)의 헤시안 역행렬조차 계산하지 않고 단 1회 순전파로 Aleatoric과 Epistemic을 동시에 뽑아낼 수
             있을까요?
             이 글에서는 <strong>① 켤레 사전분포(Conjugate Prior)</strong>와 <strong>② 정규–역감마 분포(NIG: Normal-Inverse-Gamma Distribution)</strong>의 의미,
             <strong>③ 왜 굳이 NIG를 가정하는지</strong>, <strong>④ Student-$t$ 분포의 생성 원리와 두꺼운 꼬리</strong>,
-            <strong>⑤ DER 손실함수(이중 적분 완전 유도 + 증거 정규화)</strong>, 그리고 <strong>⑥ 4-파라미터 과잉 매개변수화와 OOD 비식별성 한계</strong>까지
+            <strong>⑤ DER 손실함수(이중 적분 완전 유도 + 증거 정규화)</strong>, 그리고 <strong>⑥ 4-파라미터 과잉 매개변수화와 OOD(Out-of-Distribution, 분포 외 입력) 비식별성 한계</strong>까지
             수식·시각화·PyTorch 코드로 빠짐없이 풀어봅니다.
           </p>
         </header>
@@ -856,10 +856,13 @@
           </p>
 
           <div class="der-callout teal">
-            <div class="der-callout-title">켤레 사전분포(Conjugate Prior)의 정의와 직관</div>
+            <div class="der-callout-title">켤레 사전분포(Conjugate Prior)의 정의와 두 가지 마법</div>
             어떤 우도 $p(\mathcal{D} \mid \theta)$와 사전분포 $p(\theta)$가 <strong>짝(켤레, conjugate)</strong>을 이룬다는 것은, 둘을 곱해 계산한
-            <strong>사후분포 $p(\theta \mid \mathcal{D})$가 사전분포 $p(\theta)$와 정확히 똑같은 확률분포 가족(family)</strong>으로 떨어지고, 오직
-            <strong>파라미터 숫자 몇 개만 간단한 덧셈·사칙연산으로 갱신</strong>되는 마법 같은 성질을 뜻합니다.
+            <strong>① 사후분포 $p(\theta \mid \mathcal{D})$가 사전분포 $p(\theta)$와 정확히 똑같은 확률분포 가족(family)</strong>으로 떨어지고 오직
+            <strong>파라미터 숫자 몇 개만 간단한 덧셈·사칙연산으로 갱신</strong>되는 성질을 뜻합니다.<br />
+            여기에 DER에서 결정적으로 중요한 <strong>두 번째 보너스</strong>가 따라옵니다. 사후분포가 알려진 분포 가족으로 딱 떨어지기 때문에, 베이즈 정리 분모에 있던 까다로운 적분
+            <strong>② $p(\mathcal{D}) = \int p(\mathcal{D} \mid \theta)\,p(\theta)\,d\theta$ (주변 우도 · 주변 예측분포)</strong> 역시 수치 적분이나 샘플링 없이
+            <strong>단 한 줄의 닫힌 공식</strong>으로 풀립니다!
           </div>
 
           <h3>1.1 가장 쉬운 예시: 동전 던지기 (Beta – Binomial 켤레 쌍)</h3>
@@ -881,18 +884,81 @@
               $b$번을 본 것과 똑같은 가상 관측 수(pseudo-observations), 즉 증거량(Evidence)”</strong> 역할을 합니다!
           </p>
 
-          <h3>1.2 회귀(가우시안 우도)에서의 켤레 사전분포</h3>
+          <h3>1.2 사후분포 vs. 주변 예측분포: 왜 갑자기 ‘주변 예측분포’가 등장하며, 왜 켤레분포를 쓰는가?</h3>
           <p>
-            이제 동전 던지기에서 수문 유량 회귀(가우시안 우도 $y \sim \mathcal{N}(\mu, \sigma^2)$)로 넘어오면 두 가지 경우가 있습니다.
+            앞에서 “켤레 사전분포를 쓰면 <strong>사후분포</strong>가 같은 분포로 쉽게 구해진다”고 했는데, 아래 표 맨 오른쪽 열에 갑자기 <strong>‘주변 예측분포’</strong>가 나와서 헷갈리기 쉽습니다.
+            이 둘은 <strong>무엇에 대한 확률분포인가(주인공 변수)</strong>가 다릅니다.
+          </p>
+          <div class="der-callout qa">
+            <div class="der-callout-title">헷갈림 완전 해소 — 사전분포 · 사후분포 · 주변 예측분포 3가지 구분하기</div>
+            <p style="margin-bottom:10px;">
+              표준 표기에 따라 <strong>사전분포의 모양을 결정하는 파라미터(초매개변수, hyperparameter) 묶음을 $\boldsymbol{\eta}$</strong>로 표기합니다
+              (예: Beta는 $\boldsymbol{\eta}=(a,b)$, 정규는 $\boldsymbol{\eta}=(\gamma,\sigma_0^2)$, DER의 NIG는 4.1절에서 쓰는 $\boldsymbol{\eta}=\mathbf{m}=(\gamma,\nu,\alpha,\beta)$).
+              이때 아래 <strong>세 가지 분포</strong>는 주인공(확률변수)과 역할이 완전히 다릅니다.
+            </p>
+            <div class="der-table-wrap" style="margin:10px 0 14px 0;">
+              <table class="der-table">
+                <thead>
+                  <tr>
+                    <th>분포 이름</th>
+                    <th>기호</th>
+                    <th>주인공(확률변수)</th>
+                    <th>NIG에서의 모양</th>
+                    <th>DER에서의 실제 역할</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>① 사전분포 (Prior)</strong></td>
+                    <td>$p(\theta \mid \boldsymbol{\eta})$</td>
+                    <td>파라미터 $\theta=(\mu,\sigma^2)$<br /><span style="font-size:0.84em; color:#64748b;">(데이터 $y$ 보기 전)</span></td>
+                    <td><strong>NIG 분포</strong></td>
+                    <td><strong>신경망의 출력 자체.</strong> 추론할 때 여기서 $\gamma, \widehat{\text{AU}}, \widehat{\text{EU}}$를 뽑아 씀</td>
+                  </tr>
+                  <tr>
+                    <td><strong>② 사후분포 (Posterior)</strong></td>
+                    <td>$p(\theta \mid y, \boldsymbol{\eta})$</td>
+                    <td>파라미터 $\theta=(\mu,\sigma^2)$<br /><span style="font-size:0.84em; color:#64748b;">(데이터 $y$ 관측 후 갱신)</span></td>
+                    <td><strong>여전히 NIG 분포</strong><br /><span style="font-size:0.84em; color:#0f766e;">(켤레성 유지!)</span></td>
+                    <td>DER 추론 출력으로 직접 쓰진 않지만, <strong>이 식이 닫힌 NIG 꼴이기 때문에 ③의 적분이 풀리고</strong> 2.3절의 ‘증거량’ 해석이 나옴</td>
+                  </tr>
+                  <tr class="hl-row">
+                    <td><strong>③ 주변 예측분포</strong><br /><span style="font-size:0.82em; color:#64748b;">(Marginal Predictive)</span></td>
+                    <td>$p(y \mid \boldsymbol{\eta})$</td>
+                    <td><strong>관측값 $y$</strong><br /><span style="font-size:0.84em; color:#64748b;">($\theta$를 적분해 소거)</span></td>
+                    <td><strong>Student-$t$ 분포</strong></td>
+                    <td><strong>신경망 학습(채점)용 손실함수</strong> $\mathcal{L}^{\text{NLL}}=-\log p(y \mid \boldsymbol{\eta})$ 및 최종 $y$ 예측 분포</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ul style="margin-bottom:10px;">
+              <li><strong>‘주변(Marginal)’의 뜻:</strong> 2차원 확률표(가로: 파라미터 $\theta$, 세로: 관측값 $y$)에서 모르는 축($\theta$)을 모든 값에 대해 적분해 없애고 표의 가장자리 여백(margin, 주변)에 <strong>$y$만의 분포</strong>만 남겼다는 뜻입니다. 따라서 <strong>$p(y \mid \boldsymbol{\eta})$는 “사전분포 파라미터 $\boldsymbol{\eta}$가 주어졌을 때 관측값 $y$가 나올 확률(밀도)”</strong>입니다.
+                $$p(y \mid \boldsymbol{\eta}) = \int p(y \mid \theta)\,p(\theta \mid \boldsymbol{\eta})\,d\theta$$</li>
+              <li><strong>왜 추론엔 ① $p(\theta \mid \boldsymbol{\eta})$를 쓰면서 학습엔 ③ $p(y \mid \boldsymbol{\eta})$가 필요한가요?</strong>
+                현실 학습 데이터에는 “진짜 $(\mu_{\text{true}}, \sigma^2_{\text{true}})$” 정답 라벨이 없고 <strong>관측값 $y$ 하나만 존재</strong>합니다. $(\mu, \sigma^2)$의 함수인 ① $p(\theta \mid \boldsymbol{\eta})$에 $y$를 직접 대입해 채점할 수 없으므로, <em>“신경망이 예측한 ① 아래에서 실제 정답 $y$가 생성될 총 확률”</em>인 <strong>③ 주변 예측분포 $p(y \mid \boldsymbol{\eta})$</strong>로 간접 채점(역전파)해야 합니다.</li>
+              <li><strong>그럼 왜 굳이 켤레 사전분포(NIG)를 고르나요? (②와 ③의 연결고리)</strong>
+                일반 사전분포를 쓰면 위 적분(③)이 손으로 풀리지 않아 역전파를 할 수 없습니다. 하지만 베이즈 정리를 뒤집어 보면
+                $$p(y \mid \boldsymbol{\eta}) = \frac{p(y \mid \theta)\,p(\theta \mid \boldsymbol{\eta})}{p(\theta \mid y, \boldsymbol{\eta})}$$
+                이므로, <strong>켤레 사전분포 덕분에 분모의 ② 사후분포 $p(\theta \mid y, \boldsymbol{\eta})$가 ①과 똑같은 알려진 분포(NIG)</strong>로 떨어집니다. 그 결과 까다로운 적분이 정규화 상수의 간단한 나눗셈으로 바뀌어 <strong>③ 주변 예측분포(Student-$t$)까지 닫힌 공식으로 한 번에 풀리게</strong> 됩니다!</li>
+            </ul>
+            <p style="margin-bottom:0;">
+              <strong>한 줄 정리:</strong> ①(사전)과 ②(사후)는 모두 <strong>파라미터 $\theta$</strong>의 분포(NIG $\to$ NIG)이고, ③(주변 예측)만 <strong>관측값 $y$</strong>의 분포(Student-$t$)입니다. DER은 <strong>①을 출력</strong>하고 <strong>③으로 학습</strong>하는데, <strong>②가 닫힌 꼴로 떨어지는 켤레성</strong>을 다리 삼아 ③을 샘플링 없이 한 줄 공식으로 얻어 냅니다.
+            </p>
+          </div>
+
+          <p>
+            이 차이를 머리에 두고 동전 던지기와 회귀(가우시안 우도 $y \sim \mathcal{N}(\mu, \sigma^2)$)의 <strong>사후분포(파라미터 분포)</strong>와 <strong>주변 예측분포(데이터 $y$ 분포)</strong>를 나란히 비교해 보면 전체 구조가 한눈에 들어옵니다.
           </p>
           <div class="der-table-wrap">
             <table class="der-table">
               <thead>
                 <tr>
-                  <th>우도 (데이터 분포)</th>
-                  <th>모르는 파라미터</th>
-                  <th>짝을 이루는 켤레 사전분포</th>
-                  <th>주변 예측 분포 $p(y \mid \text{prior})$</th>
+                  <th>우도 (데이터 $y$)</th>
+                  <th>모르는 파라미터 $\theta$</th>
+                  <th>켤레 사전분포 $p(\theta \mid \boldsymbol{\eta})$</th>
+                  <th>사후분포 $p(\theta \mid \mathcal{D}, \boldsymbol{\eta})$<br /><span style="font-weight:500; font-size:0.82em; color:#475569;">(파라미터의 분포 · 같은 가족 유지!)</span></th>
+                  <th>주변 예측분포 $p(y \mid \boldsymbol{\eta})$<br /><span style="font-weight:500; font-size:0.82em; color:#475569;">($\theta$ 적분 소거 · 관측값 $y$의 분포)</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -900,19 +966,22 @@
                   <td>이항분포 $\mathrm{Binomial}(n, \theta)$</td>
                   <td>확률 $\theta$ (1개)</td>
                   <td>베타분포 $\mathrm{Beta}(a, b)$</td>
+                  <td><strong>베타분포</strong> $\mathrm{Beta}(a+k,\, b+n-k)$</td>
                   <td>베타–이항분포</td>
                 </tr>
                 <tr>
                   <td>정규분포 $\mathcal{N}(\mu, \sigma^2)$ (분산 $\sigma^2$ 앎)</td>
                   <td>평균 $\mu$ (1개)</td>
                   <td>정규분포 $\mathcal{N}(\gamma, \sigma_0^2)$</td>
+                  <td><strong>정규분포</strong> $\mathcal{N}(\gamma', \sigma_n^2)$</td>
                   <td>정규분포 $\mathcal{N}(\gamma, \sigma^2 + \sigma_0^2)$</td>
                 </tr>
                 <tr class="hl-row">
                   <td><strong>정규분포 $\mathcal{N}(\mu, \sigma^2)$ (둘 다 모름!)</strong></td>
                   <td><strong>평균 $\mu$, 분산 $\sigma^2$ (2개)</strong></td>
                   <td><strong>정규–역감마 분포 $\mathrm{NIG}(\gamma, \nu, \alpha, \beta)$</strong><br /><span style="font-size:0.84em; color:#64748b;">(Normal-Inverse-Gamma)</span></td>
-                  <td><strong>위치–스케일 Student-$t$ 분포!</strong></td>
+                  <td><strong>여전히 NIG 분포</strong><br />$\mathrm{NIG}(\gamma', \nu', \alpha', \beta')$</td>
+                  <td><strong>위치–스케일 Student-$t$ 분포!</strong><br /><span style="font-size:0.84em; color:#0f766e;">(DER 예측 및 NLL 손실함수)</span></td>
                 </tr>
               </tbody>
             </table>
@@ -937,13 +1006,13 @@
           <h3>2.1 먼저 역감마(Inverse-Gamma, NIG의 ‘IG’) 분포 이해하기</h3>
           <p>
             정규분포의 분산 $\sigma^2$은 항상 양수($\sigma^2 \gt 0$)이므로, 분산 위에 씌우는 확률분포도 $(0, \infty)$에서만 정의되어야 합니다.
-            보통 양수 확률변수에는 <strong>감마 분포($\mathrm{Gamma}(\alpha, \beta)$)</strong>를 쓰는데, 통계학에서는 분산의 역수인 <strong>정밀도
-              $\lambda = \frac{1}{\sigma^2}$</strong>에 감마 분포를 씌우면 가우시안 우도의 지수 $\exp(-\frac{\lambda}{2}(y-\mu)^2)$와 모양이 딱
+            보통 양수 확률변수에는 <strong>감마 분포 $\mathrm{Gamma}(\alpha, \beta)$</strong>($\alpha$: 형상 shape, $\beta$: 비율 rate)를 쓰는데, 통계학에서는 분산의 역수인 <strong>정밀도
+              $\tau = \frac{1}{\sigma^2}$</strong>에 감마 분포를 씌우면 가우시안 우도의 지수 $\exp(-\frac{\tau}{2}(y-\mu)^2)$와 모양이 딱
             맞아떨어집니다.
           </p>
           <p>
-            이때 정밀도 $\lambda = \frac{1}{\sigma^2} \sim \mathrm{Gamma}(\alpha, \beta)$의 역수인 <strong>분산 $\sigma^2 =
-              \frac{1}{\lambda}$가 따르는 분포</strong>가 바로 <strong>역감마 분포 $\mathrm{Inv\text{-}Gamma}(\alpha,
+            이때 정밀도 $\tau = \frac{1}{\sigma^2} \sim \mathrm{Gamma}(\alpha, \beta)$의 역수인 <strong>분산 $\sigma^2 =
+              \frac{1}{\tau}$가 따르는 분포</strong>가 바로 <strong>역감마 분포 $\mathrm{Inv\text{-}Gamma}(\alpha,
               \beta)$</strong>입니다.
           </p>
           <div class="der-eq-box">
@@ -966,7 +1035,7 @@
             같이 2단계 조건부 곱으로 정의한 분포입니다.
           </p>
           <div class="der-eq-box indigo">
-            <div class="der-eq-label">NIG (Normal-Inverse-Gamma) 계층 생성식과 결합 PDF</div>
+            <div class="der-eq-label">NIG (Normal-Inverse-Gamma) 계층 생성식과 결합 확률밀도함수(PDF)</div>
             $$\sigma^2 \sim \mathrm{Inv\text{-}Gamma}(\alpha, \beta), \qquad \mu \mid \sigma^2 \sim
             \mathcal{N}\!\left(\gamma,\; \frac{\sigma^2}{\nu}\right)$$
             $$p(\mu, \sigma^2 \mid \gamma, \nu, \alpha, \beta) = \mathcal{N}\!\left(\mu \;\Big|\; \gamma,
@@ -1036,7 +1105,7 @@
             <li>
               <span class="der-step-num">2</span>
               <strong>이중 적분이 닫힌 형태(Student-$t$)로 풀림 (샘플링·헤시안 불필요):</strong>
-              BNN에서는 적분이 안 되어 MC 샘플링이나 변분 근사(ELBO), 헤시안 역행렬(LLLA)을 써야 했습니다. 반면 NIG를 가정하면 $\iint
+              베이지안 신경망(BNN, Bayesian Neural Network)에서는 적분이 안 되어 몬테카를로(MC) 샘플링이나 변분 근사(ELBO: Evidence Lower Bound), 헤시안 역행렬(LLLA)을 써야 했습니다. 반면 NIG를 가정하면 $\iint
               p(y\mid\mu,\sigma^2)\mathrm{NIG}(\mu,\sigma^2)\,d\mu\,d\sigma^2$가 <strong>단 한 줄의 닫힌
                 공식(Student-$t$)</strong>으로 정확히 적분되어 역전파 학습이 즉시 가능합니다.
             </li>
@@ -1214,8 +1283,18 @@
           </p>
 
           <h3>4.1 Type-II 최대우도(주변 우도) 이중 적분 3단계 유도</h3>
+          <div class="der-callout qa" style="margin:12px 0 18px 0;">
+            <div class="der-callout-title">잠깐 짚고 가기 — 추론할 땐 $p(\theta)$ (NIG)를 쓰는데, 왜 학습할 땐 $p(y)$를 적분해서 구하나요?</div>
+            <p style="margin-bottom:8px;">
+              학습이 끝난 <strong>추론 단계</strong>에서는 신경망이 뱉은 <strong>$p(\theta) = \mathrm{NIG}(\mu, \sigma^2 \mid \gamma, \nu, \alpha, \beta)$</strong> 자체에서 $\gamma$, $\widehat{\text{AU}}=\mathbb{E}[\sigma^2]$, $\widehat{\text{EU}}=\mathrm{Var}(\mu)$를 바로 뽑아 씁니다.
+              하지만 <strong>학습(채점) 단계</strong>에서는 $(\mu_{\text{true}}, \sigma^2_{\text{true}})$ 정답이 데이터셋에 없으므로 $p(\theta)$를 직접 채점할 수 없고, 유일한 관측 정답인 <strong>$y$가 생성될 총 확률 $p(y \mid \mathbf{m})$</strong>을 계산해 간접 채점해야 합니다(이를 <strong>Type-II 최대우도 추정</strong>이라 합니다).
+            </p>
+            <p style="margin-bottom:0; font-size:0.92rem; color:#475569;">
+              ※ 미리 보는 복선: 4개 파라미터짜리 $p(\theta)$를 직접 못 보고 3개 자유도짜리 $p(y)$(Student-$t$)로만 간접 채점하는 바로 이 구조가 <strong>5단계의 과잉 매개변수화(AU/EU 비식별성)</strong>로 그대로 이어집니다.
+            </p>
+          </div>
           <p>
-            우리의 목표는 NIG 파라미터 $\mathbf{m} = (\gamma, \nu, \alpha, \beta)$가 주어졌을 때, 모르는 $(\mu, \sigma^2)$를 모두 적분해 없앤
+            따라서 우리의 목표는 NIG 파라미터 $\mathbf{m} = (\gamma, \nu, \alpha, \beta)$가 주어졌을 때, 모르는 $(\mu, \sigma^2)$를 모두 적분해 없앤
             <strong>주변 우도(Marginal Likelihood, Model Evidence)</strong> $p(y \mid \mathbf{m})$을 구한 뒤 $-\log$를 씌우는 것입니다.
           </p>
           <div class="der-eq-box">
@@ -1271,7 +1350,7 @@
 
           <h3>4.2 보너스 증명: 왜 Student-$t$ NLL은 극한 이상치에서 기울기가 폭발하지 않는가?</h3>
           <p>
-            방금 유도한 $\mathcal{L}^{\text{NLL}}$을 점 예측값 $\gamma$로 한 번 편미분해 보면 가우시안 MSE/GNLL과의 차이가 극명하게 드러납니다.
+            방금 유도한 $\mathcal{L}^{\text{NLL}}$을 점 예측값 $\gamma$로 한 번 편미분해 보면 평균제곱오차(MSE)나 가우시안 음의 로그우도(GNLL, Gaussian Negative Log-Likelihood)와의 차이가 극명하게 드러납니다.
           </p>
           <div class="der-eq-box teal">
             <div class="der-eq-label">점 예측 $\gamma$에 대한 그래디언트 비교</div>
@@ -1291,9 +1370,10 @@
             NIG 상위 분포 위에서 전체 분산 법칙을 적용하면 두 불확실성이 즉시 계산됩니다.
           </p>
           <div class="der-eq-box indigo">
-            <div class="der-eq-label">DER 불확실성 분해 공식 (단일 순전파)</div>
-            $$\mathbb{E}[y] = \gamma, \qquad \widehat{\text{AU}} = \mathbb{E}[\sigma^2] = \frac{\beta}{\alpha - 1},
-            \qquad \widehat{\text{EU}} = \mathrm{Var}(\mu) = \mathbb{E}\!\left[\frac{\sigma^2}{\nu}\right] =
+            <div class="der-eq-label">DER 불확실성 분해 공식 (단일 순전파, $\alpha \gt 1$)</div>
+            $$\mathbb{E}[y] = \gamma, \qquad \widehat{\text{AU}} = \mathbb{E}[\sigma^2] = \frac{\beta}{\alpha - 1}$$
+            $$\widehat{\text{EU}} = \mathrm{Var}(\mu) = \mathbb{E}\!\left[\mathrm{Var}(\mu \mid \sigma^2)\right] +
+            \mathrm{Var}\!\left(\mathbb{E}[\mu \mid \sigma^2]\right) = \mathbb{E}\!\left[\frac{\sigma^2}{\nu}\right] + 0 =
             \frac{\beta}{\nu(\alpha - 1)} = \frac{\widehat{\text{AU}}}{\nu}$$
             $$\mathrm{Var}(y) = \widehat{\text{AU}} + \widehat{\text{EU}} = \frac{\beta(1 + \nu)}{\nu(\alpha - 1)} =
             \underbrace{\frac{\beta(1+\nu)}{\nu\alpha}}_{s^2} \cdot \underbrace{\frac{2\alpha}{2\alpha - 2}}_{df/(df-2)}
@@ -1311,8 +1391,9 @@
             \qquad \mathcal{L}^{\text{R}}(x, y) = |y - \gamma| \cdot (2\nu + \alpha)$$
           </div>
           <p>
-            직관은 단순합니다. <strong>예측 오차 $|y - \gamma|$가 큰데도 총 증거량 $\Phi = 2\nu + \alpha$을 크게 출력하면(즉, 틀렸는데 과신하면) 큰 벌점을 주어
+            직관은 단순합니다. <strong>예측 오차 $|y - \gamma|$가 큰데도 총 증거량 $\Phi = 2\nu + \alpha$를 크게 출력하면(즉, 틀렸는데 과신하면) 큰 벌점을 주어
               증거량을 $0$ 쪽으로 깎아내리려는 장치</strong>이며, $\lambda \ge 0$로 강도를 조절합니다.
+            (※ 참고: 2.3절 표본 수 단위대로라면 평균 $\nu$와 분산 $2\alpha$의 합인 $\nu + 2\alpha$가 자연스럽지만, Amini et al. (2020) 원논문 Eq. (9)에서는 $\Phi = 2\nu + \alpha$를 휴리스틱 증거량으로 정의해 사용했습니다.)
             그러나 바로 이 설계가 다음 5단계에서 살펴볼 치명적인 수학적 한계의 핵심 원인이 됩니다.
           </p>
         </section>
@@ -1445,12 +1526,11 @@
             단순 상수배 복제품이 되어 두 불확실성 간의 상관계수가 $1$에 가까워집니다.
           </p>
 
-          <h3>④ OOD 비식별성 (기대 위험 $\mathcal{R}$의 $0 = 0$ 퇴화)</h3>
+          <h3>④ OOD(분포 외 입력) 비식별성 (기대 위험 $\mathcal{R}$의 학습 신호 소멸)</h3>
           <p>
             DER 역시 학습 분포 $p_{\text{train}}(x)$ 위에서 기대 위험 $\mathcal{R} = \int_{\mathcal{X}}
-            p_{\text{train}}(x)\,\mathbb{E}_{y\mid x}[\mathcal{L}_{\text{DER}}]\,dx$를 최소화합니다.
-            학습 데이터가 없는 <strong>OOD 영역($p_{\text{train}}(x_{\text{OOD}}) = 0$)</strong>에서는 NLL과 정규화 항 모두 $0=0$으로 퇴화해
-            그래디언트가 $0$입니다.
+            p_{\text{train}}(x)\,\mathbb{E}_{y\mid x}[\mathcal{L}_{\text{DER}}(x, y)]\,dx$를 최소화합니다.
+            학습 데이터가 없는 <strong>OOD 영역($p_{\text{train}}(x_{\text{OOD}}) = 0$)</strong>에서는 적분 안의 가중치가 $0$이 되어($p_{\text{train}}(x_{\text{OOD}}) \cdot \mathbb{E}_{y\mid x}[\mathcal{L}_{\text{DER}}] = 0$), 어떤 $(\gamma, \nu, \alpha, \beta)$를 출력하든 손실에 전혀 반영되지 않아 그래디언트(학습 신호)가 $0$입니다.
             따라서 사상 초유의 극한 홍수(OOD)가 들어왔을 때 신경망이 자동으로 $\nu \to 0$을 출력해 Epistemic을 키워 줄 것이라는 <strong>수학적 보장은 전혀
               없으며</strong>, LSTM 같은 포화 백본에서는 OOD에서 오히려 과신하는 실패 사례가 빈번합니다.
           </p>
@@ -1479,7 +1559,7 @@ class EvidentialHead(nn.Module):
         raw = self.linear(h)
         gamma, raw_nu, raw_alpha, raw_beta = torch.chunk(raw, 4, dim=-1)
         nu = F.softplus(raw_nu) + self.eps           # nu > 0
-        alpha = F.softplus(raw_alpha) + 1.0 + self.eps  # alpha > 1 (유한 평균 필수)
+        alpha = F.softplus(raw_alpha) + 1.0 + self.eps  # alpha > 1 (E[sigma^2] 및 예측 분산 유한 조건)
         beta = F.softplus(raw_beta) + self.eps       # beta > 0
         return gamma.squeeze(-1), nu.squeeze(-1), alpha.squeeze(-1), beta.squeeze(-1)
 
@@ -1540,7 +1620,7 @@ def der_predict_uncertainties(gamma, nu, alpha, beta):
                   <td>높은 계산 비용, 과적합 시 $-2\mathrm{Cov}$로 $\widehat{\text{AU}}$ 과소추정</td>
                 </tr>
                 <tr>
-                  <td><strong>3. CMAL + Ensemble / MC</strong></td>
+                  <td><strong>3. CMAL + Ensemble / MC</strong><br /><span style="font-size:0.8em; color:#64748b;">(Countable Mixture of Asymmetric Laplacians)</span></td>
                   <td>$M$배</td>
                   <td><strong>비대칭·다봉 라플라스 혼합</strong></td>
                   <td>1단계 내부 혼합 분산 + 2단계 멤버 분산</td>
@@ -1570,7 +1650,7 @@ def der_predict_uncertainties(gamma, nu, alpha, beta):
           <div class="der-callout teal">
             <div class="der-callout-title">수문 시계열 연구에서의 실용적 포지셔닝</div>
             DER은 논문 실험에서 <strong>LLLA와 대조되는 “단일 순전파 기준선(Single-pass baseline)”</strong>으로 배치할 때 가장 큰 학술적 가치를 발휘합니다.
-            같은 단일 순전파 방식이라도 <strong>LLLA는 학습 데이터 특징 공간의 공분산(헤시안)을 기하학적으로 직접 투영</strong>하는 반면,
+            같은 단일 순전파 방식이라도 <strong>LLLA는 학습 데이터 특징 공간의 역헤시안 공분산($\mathbf{H}^{-1}$)을 기하학적으로 직접 투영</strong>하는 반면,
             <strong>DER은 4-파라미터 과잉 매개변수화와 휴리스틱 정규화 항 $\lambda$에 의존해 수문 홍수기에서 $\widehat{\text{AU}}$와
               $\widehat{\text{EU}}$가 쉽게 얽힌다</strong>는 가설을
             합성 데이터(알려진 $\sigma_{\text{obs}}^2$)와 실제 극한 홍수 OOD 사상으로 비교 검증하면 매우 설득력 있는 연구 결과를 얻을 수 있습니다.
