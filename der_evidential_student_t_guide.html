@@ -1,0 +1,2014 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deep Evidential Regression (DER)</title>
+  <meta name="description"
+    content="켤레 사전분포(Conjugate Prior)와 정규–역감마(NIG, Normal-Inverse-Gamma) 분포의 개념, 왜 NIG를 가정하는지, Student-t 분포의 생성 원리와 두꺼운 꼬리, DER 손실함수(이중 적분 유도 및 증거 정규화)와 AU·EU 공식, 그리고 과잉 매개변수화·OOD 비식별성 한계와 PyTorch 구현까지 한 흐름으로 정리합니다." />
+
+  <!-- GitHub Pages (github.io) 전용 외곽 레이아웃 스타일 -->
+  <style>
+    :root {
+      --page-bg: #f4f6f9;
+      --card-bg: #ffffff;
+      --footer-text: #64748b;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--page-bg);
+      color: #1e293b;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    }
+
+    .gh-page-shell {
+      max-width: 940px;
+      margin: 32px auto 56px auto;
+      padding: 0 16px;
+    }
+
+    .gh-page-card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+      padding: 42px 46px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .gh-page-footer {
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--footer-text);
+      margin-top: 24px;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 720px) {
+      .gh-page-shell {
+        margin: 12px auto 32px auto;
+        padding: 0 10px;
+      }
+
+      .gh-page-card {
+        padding: 22px 18px;
+        border-radius: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="gh-page-shell">
+    <main class="gh-page-card">
+
+      <!-- ========================================================================= -->
+      <!-- ==================== [GOOGLE BLOGGER 복사 시작] ========================= -->
+      <!-- 구글 블로거(Google Blogger)에 게시할 때는 아래 줄부터                     -->
+      <!-- [GOOGLE BLOGGER 복사 끝] 주석 직전까지 복사하여                           -->
+      <!-- 새 글의 'HTML 보기' 모드에 붙여넣으세요. (작성 보기로 돌리지 말고 게시)    -->
+      <!-- ========================================================================= -->
+
+      <!-- MathJax 3 설정 및 로더 (Blogger / GitHub Pages 공용) -->
+      <script>
+        if (!window.MathJax) {
+          window.MathJax = {
+            tex: {
+              inlineMath: [['$', '$'], ['\\(', '\\)']],
+              displayMath: [['$$', '$$'], ['\\[', '\\]']],
+              processEscapes: true
+            },
+            options: {
+              skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+            }
+          };
+        }
+      </script>
+      <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+      <!-- 본문 전용 스코프 CSS (Blogger 기존 테마와 충돌하지 않도록 .der-guide-root 내부에만 적용) -->
+      <style>
+        .der-guide-root {
+          --c-ink: #1e293b;
+          --c-muted: #475569;
+          --c-subtle: #64748b;
+          --c-border: #e2e8f0;
+          --c-surface: #f8fafc;
+          --c-primary: #1d4ed8;
+          --c-primary-soft: #eff6ff;
+          --c-accent: #0f766e;
+          --c-accent-soft: #f0fdfa;
+          --c-warn: #b45309;
+          --c-warn-soft: #fffbeb;
+          --c-rose: #be123c;
+          --c-rose-soft: #fff1f2;
+          --c-indigo: #4338ca;
+          --c-indigo-soft: #eef2ff;
+          --c-code-bg: #0f172a;
+          --c-code-text: #e2e8f0;
+
+          color: var(--c-ink);
+          font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+          font-size: 16.5px;
+          line-height: 1.82;
+          word-break: keep-all;
+          overflow-wrap: break-word;
+        }
+
+        .der-guide-root * {
+          box-sizing: border-box;
+        }
+
+        /* 헤더 & 뱃지 */
+        .der-guide-root .der-hero {
+          border-bottom: 2px solid var(--c-border);
+          padding-bottom: 24px;
+          margin-bottom: 28px;
+        }
+
+        .der-guide-root .der-badge-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          margin-bottom: 12px;
+        }
+
+        .der-guide-root .der-badge {
+          display: inline-block;
+          font-size: 0.78rem;
+          font-weight: 700;
+          letter-spacing: 0.02em;
+          padding: 4px 11px;
+          border-radius: 999px;
+          background: var(--c-primary-soft);
+          color: var(--c-primary);
+        }
+
+        .der-guide-root .der-badge.teal {
+          background: var(--c-accent-soft);
+          color: var(--c-accent);
+        }
+
+        .der-guide-root .der-badge.indigo {
+          background: var(--c-indigo-soft);
+          color: var(--c-indigo);
+        }
+
+        .der-guide-root .der-badge.rose {
+          background: var(--c-rose-soft);
+          color: var(--c-rose);
+        }
+
+        .der-guide-root h1.der-title {
+          margin: 0 0 14px 0;
+          font-size: 1.94rem;
+          line-height: 1.32;
+          font-weight: 800;
+          color: #0f172a;
+        }
+
+        .der-guide-root .der-subtitle {
+          margin: 0;
+          font-size: 1.02rem;
+          color: var(--c-muted);
+          line-height: 1.7;
+        }
+
+        /* 목차 */
+        .der-guide-root .der-toc {
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 12px;
+          padding: 18px 22px;
+          margin: 22px 0 30px 0;
+        }
+
+        .der-guide-root .der-toc-title {
+          font-weight: 800;
+          font-size: 0.95rem;
+          color: #0f172a;
+          margin: 0 0 10px 0;
+        }
+
+        .der-guide-root .der-toc ol {
+          margin: 0;
+          padding-left: 20px;
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+          gap: 6px 22px;
+        }
+
+        .der-guide-root .der-toc li {
+          font-size: 0.93rem;
+          color: var(--c-muted);
+        }
+
+        .der-guide-root .der-toc a {
+          color: var(--c-primary);
+          text-decoration: none;
+          font-weight: 600;
+        }
+
+        .der-guide-root .der-toc a:hover {
+          text-decoration: underline;
+        }
+
+        /* 제목 계층 */
+        .der-guide-root h2 {
+          margin: 48px 0 16px 0;
+          padding-bottom: 10px;
+          border-bottom: 2px solid #dbeafe;
+          font-size: 1.44rem;
+          font-weight: 800;
+          color: #0f172a;
+          line-height: 1.38;
+          display: flex;
+          align-items: baseline;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .der-guide-root .der-sec-tag {
+          font-size: 0.78rem;
+          font-weight: 800;
+          padding: 3px 9px;
+          border-radius: 6px;
+          background: #dbeafe;
+          color: #1e40af;
+          vertical-align: middle;
+        }
+
+        .der-guide-root h3 {
+          margin: 30px 0 11px 0;
+          font-size: 1.15rem;
+          font-weight: 700;
+          color: #1e3a8a;
+          line-height: 1.45;
+        }
+
+        .der-guide-root h4 {
+          margin: 18px 0 8px 0;
+          font-size: 1.02rem;
+          font-weight: 700;
+          color: #0f172a;
+        }
+
+        .der-guide-root p {
+          margin: 0 0 14px 0;
+        }
+
+        .der-guide-root ul,
+        .der-guide-root ol {
+          margin: 0 0 16px 0;
+          padding-left: 22px;
+        }
+
+        .der-guide-root li {
+          margin-bottom: 8px;
+        }
+
+        /* 수식 박스 */
+        .der-guide-root .der-eq-box {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-left: 4px solid var(--c-primary);
+          border-radius: 10px;
+          padding: 15px 18px;
+          margin: 16px 0 20px 0;
+          overflow-x: auto;
+        }
+
+        .der-guide-root .der-eq-box.teal {
+          border-left-color: var(--c-accent);
+        }
+
+        .der-guide-root .der-eq-box.rose {
+          border-left-color: var(--c-rose);
+        }
+
+        .der-guide-root .der-eq-box.amber {
+          border-left-color: var(--c-warn);
+        }
+
+        .der-guide-root .der-eq-box.indigo {
+          border-left-color: var(--c-indigo);
+        }
+
+        .der-guide-root .der-eq-label {
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: var(--c-primary);
+          letter-spacing: 0.02em;
+          margin-bottom: 6px;
+        }
+
+        .der-guide-root .der-eq-box.teal .der-eq-label {
+          color: var(--c-accent);
+        }
+
+        .der-guide-root .der-eq-box.rose .der-eq-label {
+          color: var(--c-rose);
+        }
+
+        .der-guide-root .der-eq-box.amber .der-eq-label {
+          color: var(--c-warn);
+        }
+
+        .der-guide-root .der-eq-box.indigo .der-eq-label {
+          color: var(--c-indigo);
+        }
+
+        /* 콜아웃 박스 */
+        .der-guide-root .der-callout {
+          border-radius: 12px;
+          padding: 17px 20px;
+          margin: 22px 0;
+          border: 1px solid transparent;
+        }
+
+        .der-guide-root .der-callout-title {
+          font-weight: 800;
+          font-size: 0.99rem;
+          margin-bottom: 9px;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+
+        .der-guide-root .der-callout.info {
+          background: var(--c-primary-soft);
+          border-color: #bfdbfe;
+        }
+
+        .der-guide-root .der-callout.info .der-callout-title {
+          color: #1e40af;
+        }
+
+        .der-guide-root .der-callout.teal {
+          background: var(--c-accent-soft);
+          border-color: #99f6e4;
+        }
+
+        .der-guide-root .der-callout.teal .der-callout-title {
+          color: #115e59;
+        }
+
+        .der-guide-root .der-callout.warn {
+          background: var(--c-warn-soft);
+          border-color: #fde68a;
+        }
+
+        .der-guide-root .der-callout.warn .der-callout-title {
+          color: var(--c-warn);
+        }
+
+        .der-guide-root .der-callout.rose {
+          background: var(--c-rose-soft);
+          border-color: #fecdd3;
+        }
+
+        .der-guide-root .der-callout.rose .der-callout-title {
+          color: var(--c-rose);
+        }
+
+        .der-guide-root .der-callout.qa {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-left: 5px solid #4f46e5;
+        }
+
+        .der-guide-root .der-callout.qa .der-callout-title {
+          color: #3730a3;
+        }
+
+        /* 테이블 */
+        .der-guide-root .der-table-wrap {
+          width: 100%;
+          overflow-x: auto;
+          margin: 18px 0 22px 0;
+          border-radius: 10px;
+          border: 1px solid var(--c-border);
+        }
+
+        .der-guide-root table.der-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.92rem;
+          line-height: 1.62;
+          background: #ffffff;
+        }
+
+        .der-guide-root table.der-table th {
+          background: #f1f5f9;
+          color: #0f172a;
+          font-weight: 700;
+          text-align: left;
+          padding: 11px 14px;
+          border-bottom: 2px solid var(--c-border);
+          white-space: nowrap;
+        }
+
+        .der-guide-root table.der-table td {
+          padding: 11px 14px;
+          border-bottom: 1px solid var(--c-border);
+          vertical-align: top;
+        }
+
+        .der-guide-root table.der-table tr:last-child td {
+          border-bottom: none;
+        }
+
+        .der-guide-root table.der-table tr.hl-row td {
+          background: #fffbeb;
+          font-weight: 600;
+        }
+
+        /* 코드 블록 */
+        .der-guide-root code.der-inline {
+          background: #f1f5f9;
+          color: #be123c;
+          padding: 2px 6px;
+          border-radius: 5px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.88em;
+        }
+
+        .der-guide-root pre.der-code {
+          background: var(--c-code-bg);
+          color: var(--c-code-text);
+          padding: 18px 20px;
+          border-radius: 12px;
+          overflow-x: auto;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 0.87rem;
+          line-height: 1.6;
+          margin: 16px 0 22px 0;
+        }
+
+        /* 그리드 카드 */
+        .der-guide-root .der-grid-2 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+          gap: 14px;
+          margin: 16px 0 22px 0;
+        }
+
+        .der-guide-root .der-grid-4 {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+          gap: 12px;
+          margin: 16px 0 22px 0;
+        }
+
+        .der-guide-root .der-card {
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 12px;
+          padding: 16px 18px;
+        }
+
+        .der-guide-root .der-card h4 {
+          margin: 0 0 8px 0;
+          font-size: 0.99rem;
+          color: #0f172a;
+        }
+
+        /* 계층 구조 아키텍처 다이어그램 */
+        .der-guide-root .der-arch-box {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          padding: 20px 18px;
+          margin: 18px 0 24px 0;
+          text-align: center;
+        }
+
+        .der-guide-root .der-arch-title {
+          font-weight: 800;
+          font-size: 0.95rem;
+          color: #0f172a;
+          margin-bottom: 14px;
+        }
+
+        .der-guide-root .der-arch-flow {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .der-guide-root .der-arch-row {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 10px;
+          width: 100%;
+        }
+
+        .der-guide-root .der-node {
+          background: #ffffff;
+          border: 1.5px solid #94a3b8;
+          border-radius: 10px;
+          padding: 10px 14px;
+          font-size: 0.88rem;
+          line-height: 1.5;
+        }
+
+        .der-guide-root .der-node.wide {
+          width: min(100%, 540px);
+        }
+
+        .der-guide-root .der-node.backbone {
+          border-color: #334155;
+          background: #f1f5f9;
+        }
+
+        .der-guide-root .der-node.param {
+          border-color: #4338ca;
+          background: #eef2ff;
+          flex: 1 1 130px;
+          max-width: 180px;
+        }
+
+        .der-guide-root .der-node.nig {
+          border-color: #1d4ed8;
+          background: #eff6ff;
+        }
+
+        .der-guide-root .der-node.student {
+          border-color: #0f766e;
+          background: #f0fdfa;
+        }
+
+        .der-guide-root .der-arrow {
+          font-size: 1.15rem;
+          font-weight: 800;
+          color: #64748b;
+          line-height: 1;
+        }
+
+        /* 단계 리스트 */
+        .der-guide-root .der-step-list {
+          list-style: none;
+          padding-left: 0;
+          margin: 16px 0 22px 0;
+        }
+
+        .der-guide-root .der-step-list li {
+          position: relative;
+          padding: 14px 16px 14px 48px;
+          background: var(--c-surface);
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          margin-bottom: 12px;
+          overflow-x: auto;
+        }
+
+        .der-guide-root .der-step-num {
+          position: absolute;
+          left: 14px;
+          top: 15px;
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          background: var(--c-primary);
+          color: #ffffff;
+          font-size: 0.82rem;
+          font-weight: 800;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+
+        /* 인터랙티브 시뮬레이터 공통 */
+        .der-guide-root .der-sim-box {
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-radius: 14px;
+          padding: 20px 22px;
+          margin: 24px 0 28px 0;
+        }
+
+        .der-guide-root .der-sim-header {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: space-between;
+          align-items: center;
+          gap: 10px;
+          margin-bottom: 14px;
+        }
+
+        .der-guide-root .der-sim-title {
+          font-weight: 800;
+          font-size: 1.04rem;
+          color: #0f172a;
+        }
+
+        .der-guide-root .der-preset-row {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .der-guide-root .der-preset-btn {
+          background: #ffffff;
+          border: 1px solid #cbd5e1;
+          border-radius: 999px;
+          padding: 5px 12px;
+          font-size: 0.8rem;
+          font-weight: 600;
+          color: #334155;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+
+        .der-guide-root .der-preset-btn:hover,
+        .der-guide-root .der-preset-btn.active {
+          background: #eff6ff;
+          border-color: #2563eb;
+          color: #1d4ed8;
+        }
+
+        .der-guide-root .der-sim-canvas-wrap {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px;
+          margin-bottom: 14px;
+        }
+
+        .der-guide-root canvas.der-canvas {
+          width: 100%;
+          height: 300px;
+          display: block;
+        }
+
+        .der-guide-root .der-sim-legend {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 14px;
+          font-size: 0.83rem;
+          color: var(--c-muted);
+          margin: 8px 4px 2px 4px;
+        }
+
+        .der-guide-root .der-legend-item {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .der-guide-root .der-swatch {
+          width: 16px;
+          height: 11px;
+          border-radius: 3px;
+          display: inline-block;
+        }
+
+        .der-guide-root .der-swatch.line {
+          width: 18px;
+          height: 3px;
+        }
+
+        .der-guide-root .der-sim-stats {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+          gap: 10px;
+          margin-bottom: 16px;
+        }
+
+        .der-guide-root .der-stat-card {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px 12px;
+        }
+
+        .der-guide-root .der-stat-label {
+          font-size: 0.77rem;
+          color: var(--c-subtle);
+          font-weight: 600;
+        }
+
+        .der-guide-root .der-stat-val {
+          font-size: 1.03rem;
+          font-weight: 800;
+          color: #0f172a;
+          margin-top: 2px;
+        }
+
+        .der-guide-root .der-controls {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+          gap: 14px;
+        }
+
+        .der-guide-root .der-ctrl-item {
+          background: #ffffff;
+          border: 1px solid var(--c-border);
+          border-radius: 10px;
+          padding: 10px 14px;
+        }
+
+        .der-guide-root .der-ctrl-top {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.86rem;
+          font-weight: 700;
+          color: #1e293b;
+          margin-bottom: 6px;
+        }
+
+        .der-guide-root .der-ctrl-item input[type="range"] {
+          width: 100%;
+          accent-color: #1d4ed8;
+          cursor: pointer;
+        }
+
+        .der-guide-root .der-ctrl-hint {
+          font-size: 0.76rem;
+          color: var(--c-subtle);
+          margin-top: 4px;
+        }
+
+        /* 참고문헌 */
+        .der-guide-root .der-ref {
+          font-size: 0.9rem;
+          color: var(--c-muted);
+          border-top: 1px solid var(--c-border);
+          margin-top: 38px;
+          padding-top: 18px;
+        }
+
+        @media (max-width: 640px) {
+          .der-guide-root {
+            font-size: 15.5px;
+          }
+
+          .der-guide-root h1.der-title {
+            font-size: 1.52rem;
+          }
+
+          .der-guide-root h2 {
+            font-size: 1.24rem;
+          }
+
+          .der-guide-root .der-sim-box {
+            padding: 14px 12px;
+          }
+
+          .der-guide-root canvas.der-canvas {
+            height: 250px;
+          }
+        }
+      </style>
+
+      <article class="der-guide-root">
+        <!-- 제목 헤더 -->
+        <header class="der-hero">
+          <div class="der-badge-row">
+            <span class="der-badge">수문 딥러닝 UQ</span>
+            <span class="der-badge indigo">Deep Evidential Regression (DER)</span>
+            <span class="der-badge teal">켤레 사전분포 · Normal-Inverse-Gamma (NIG) · Student-$t$</span>
+            <span class="der-badge rose">과잉 매개변수화 · OOD 비식별성</span>
+          </div>
+          <h1 class="der-title">Deep Evidential Regression(DER)</h1>
+          <p class="der-subtitle">
+            앙상블($M$개 학습)이나 MC Dropout($T$회 추론), 심지어 헤시안 역행렬(LLLA)조차 계산하지 않고 단 1회 순전파로 Aleatoric과 Epistemic을 동시에 뽑아낼 수
+            있을까요?
+            이 글에서는 <strong>① 켤레 사전분포(Conjugate Prior)</strong>와 <strong>② 정규–역감마 분포(NIG: Normal-Inverse-Gamma Distribution)</strong>의 의미,
+            <strong>③ 왜 굳이 NIG를 가정하는지</strong>, <strong>④ Student-$t$ 분포의 생성 원리와 두꺼운 꼬리</strong>,
+            <strong>⑤ DER 손실함수(이중 적분 완전 유도 + 증거 정규화)</strong>, 그리고 <strong>⑥ 4-파라미터 과잉 매개변수화와 OOD 비식별성 한계</strong>까지
+            수식·시각화·PyTorch 코드로 빠짐없이 풀어봅니다.
+          </p>
+        </header>
+
+        <!-- 한눈에 보는 목차 -->
+        <nav class="der-toc" aria-label="목차">
+          <div class="der-toc-title">이 글의 읽기 흐름 (6단계)</div>
+          <ol>
+            <li><a href="#sec1">1단계: 켤레 사전분포(Conjugate Prior)란 무엇인가?</a></li>
+            <li><a href="#sec2">2단계: NIG(Normal-Inverse-Gamma, 정규–역감마) 분포란 무엇이며, 왜 가정하는가?</a></li>
+            <li><a href="#sec3">3단계: Student-$t$ 분포란 무엇인가? + 꼬리·이상치 시뮬레이터 ①</a></li>
+            <li><a href="#sec4">4단계: DER 손실함수($\mathcal{L}^{\text{NLL}} + \lambda\mathcal{L}^{\text{R}}$)와 AU·EU 공식 완전
+                유도</a></li>
+            <li><a href="#sec5">5단계: 치명적 한계 4가지 (과잉 매개변수화·OOD 비식별성) + 시뮬레이터 ②</a></li>
+            <li><a href="#sec6">6단계: PyTorch 구현 코드, 5가지 방법론 최종 비교표 및 참고문헌</a></li>
+          </ol>
+        </nav>
+
+        <!-- 핵심 요약 박스 -->
+        <div class="der-callout info">
+          <div class="der-callout-title">핵심 아이디어 한 줄 요약</div>
+          <strong>Deep Evidential Regression (DER, Amini et al., 2020)</strong>은 신경망이 정규분포 파라미터 $(\mu, \sigma^2)$ 숫자 2개를
+          직접 맞히는 대신,
+          그 $(\mu, \sigma^2)$ 자체를 만들어 내는 <strong>상위 켤레 분포인 정규–역감마 분포(NIG: Normal-Inverse-Gamma)의 파라미터 4개 $(\gamma, \nu, \alpha, \beta)$</strong>를 출력하도록
+          학습합니다.
+          덕분에 $(\mu, \sigma^2)$를 해석적으로 적분해 없애면 <strong>꼬리가 두꺼운 Student-$t$ 예측 분포</strong>가 나오고, 샘플링 없이 <strong>단 1회
+            순전파</strong>로 데이터 노이즈 불확실성 $\widehat{\text{AU}}$(Aleatoric Uncertainty)와 모델 지식 부족 불확실성 $\widehat{\text{EU}}$(Epistemic Uncertainty)를 닫힌 공식으로 얻습니다.
+        </div>
+
+        <!-- 용어 먼저 짚고 가기: NIG 풀네임과 직관적 설명 -->
+        <div class="der-callout qa">
+          <div class="der-callout-title">먼저 용어부터 짚고 가기 — NIG(Normal-Inverse-Gamma, 정규–역감마 분포)란 무엇인가?</div>
+          <p style="margin-bottom:10px;">
+            본문 곳곳에 등장하는 <strong>NIG</strong>는 <strong><u>N</u>ormal-<u>I</u>nverse-<u>G</u>amma distribution(정규–역감마 분포)</strong>의 약자입니다.
+            이름 그대로 <strong>정규분포(Normal)</strong>와 <strong>역감마 분포(Inverse-Gamma)</strong> 두 가지를 하나로 묶은 결합 확률분포입니다.
+          </p>
+          <ul style="margin-bottom:10px;">
+            <li><strong>왜 분포가 2개나 합쳐져 있나요?</strong> 우리가 예측하려는 관측값 $y$가 정규분포 $\mathcal{N}(\mu, \sigma^2)$를 따른다고 가정해도, 실제로는 그 정규분포의 <strong>평균 $\mu$</strong>도 모르고 <strong>분산 $\sigma^2$</strong>도 모릅니다. 그래서 모르는 두 값 각각에 확률분포를 하나씩 씌워 불확실성을 표현합니다.</li>
+            <li><strong>N (Normal, 정규분포) $\longrightarrow$ 평균 $\mu$ 담당:</strong> “진짜 평균 $\mu$가 점 예측값 $\gamma$ 주변에서 종 모양(정규분포)으로 흔들린다”는 뜻입니다 ($\mu \mid \sigma^2 \sim \mathcal{N}(\gamma, \sigma^2/\nu)$).</li>
+            <li><strong>IG (Inverse-Gamma, 역감마 분포) $\longrightarrow$ 분산 $\sigma^2$ 담당:</strong> 분산 $\sigma^2$은 음수가 될 수 없고 항상 양수($\sigma^2 \gt 0$)여야 합니다. 양수 범위에서만 정의되면서 가우시안 수식과 계산이 깔끔하게 맞아떨어지는 분포가 바로 역감마 분포입니다 ($\sigma^2 \sim \mathrm{Inv\text{-}Gamma}(\alpha, \beta)$).</li>
+          </ul>
+          <p style="margin-bottom:0;">
+            <strong>한 줄 비유 (“분포 위의 분포”):</strong> 일반 신경망이 <em>“내일 유량은 평균 $100$, 분산 $25$인 정규분포야”</em>라고 <strong>단 하나의 종 모양</strong>을 찍어 준다면,
+            NIG는 <em>“평균은 $100$ 근처에서 조금 흔들릴 수 있고(Normal), 분산도 $25$ 근처에서 양수 값으로 흔들릴 수 있어(Inverse-Gamma)”</em>라고
+            <strong>정규분포 자체의 모양에 대한 확률분포(상위 분포)</strong>를 표현합니다.
+            왜 하필 이 조합을 쓰는지(켤레성)와 4개 파라미터 $(\gamma, \nu, \alpha, \beta)$의 구체적인 수식은 아래 1~2단계에서 차근차근 풀어냅니다.
+          </p>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 1: 켤레 사전분포 -->
+        <!-- ===================================================================== -->
+        <section id="sec1">
+          <h2><span class="der-sec-tag">1단계</span> 켤레 사전분포(Conjugate Prior)란 무엇인가?</h2>
+          <p>
+            방금 짚은 <strong>정규–역감마(NIG, Normal-Inverse-Gamma) 분포</strong>와 DER을 깊이 이해하려면, 먼저 베이지안 통계의 가장 강력한 도구인 <strong>켤레 사전분포(Conjugate Prior)</strong>부터 짚고 넘어가야 합니다.
+          </p>
+          <p>
+            베이즈 정리에서 우리가 데이터를 관측한 뒤 파라미터 $\theta$에 대한 믿음을 업데이트하는 공식은 다음과 같습니다.
+          </p>
+          <div class="der-eq-box">
+            <div class="der-eq-label">베이즈 정리의 적분 장벽</div>
+            $$p(\theta \mid \mathcal{D}) = \frac{p(\mathcal{D} \mid \theta)\, p(\theta)}{p(\mathcal{D})}, \qquad
+            p(\mathcal{D}) = \int p(\mathcal{D} \mid \theta)\, p(\theta)\, d\theta$$
+          </div>
+          <p>
+            보통은 우도 $p(\mathcal{D} \mid \theta)$와 사전분포 $p(\theta)$를 아무렇게나 골라 곱하면, 그 결과가 어떤 이름 있는 분포와도 맞지 않는 <strong>괴상한
+              수식</strong>이 되고 분모의 적분 $p(\mathcal{D})$도 손으로 풀 수 없게 됩니다.
+          </p>
+
+          <div class="der-callout teal">
+            <div class="der-callout-title">켤레 사전분포(Conjugate Prior)의 정의와 직관</div>
+            어떤 우도 $p(\mathcal{D} \mid \theta)$와 사전분포 $p(\theta)$가 <strong>짝(켤레, conjugate)</strong>을 이룬다는 것은, 둘을 곱해 계산한
+            <strong>사후분포 $p(\theta \mid \mathcal{D})$가 사전분포 $p(\theta)$와 정확히 똑같은 확률분포 가족(family)</strong>으로 떨어지고, 오직
+            <strong>파라미터 숫자 몇 개만 간단한 덧셈·사칙연산으로 갱신</strong>되는 마법 같은 성질을 뜻합니다.
+          </div>
+
+          <h3>1.1 가장 쉬운 예시: 동전 던지기 (Beta – Binomial 켤레 쌍)</h3>
+          <p>
+            앞면이 나올 확률 $\theta \in (0, 1)$을 추정하는 동전 던지기를 생각해 봅시다.
+          </p>
+          <ul>
+            <li><strong>우도(이항분포):</strong> $n$번 던져 앞면 $k$번, 뒷면 $n-k$번 나올 확률은 $\propto \theta^{k}(1-\theta)^{n-k}$입니다.
+            </li>
+            <li><strong>켤레 사전분포(베타분포 $\text{Beta}(a, b)$):</strong> 확률밀도가 $\propto \theta^{a-1}(1-\theta)^{b-1}$로, 우도와
+              <strong>뼈대 모양($\theta^{\square}(1-\theta)^{\triangle}$)이 완벽히 똑같습니다.</strong></li>
+            <li><strong>둘을 곱한 사후분포:</strong> 지수 법칙으로 그냥 더해지기만 합니다!
+              $$p(\theta \mid k, n) \propto \theta^{k}(1-\theta)^{n-k} \cdot \theta^{a-1}(1-\theta)^{b-1} = \theta^{(a +
+              k) - 1}(1 - \theta)^{(b + n - k) - 1} \;\sim\; \mathrm{Beta}(a + k,\; b + n - k)$$
+            </li>
+          </ul>
+          <p>
+            여기서 결정적인 직관이 등장합니다. 사전분포 $\mathrm{Beta}(a, b)$의 파라미터 $a, b$는 <strong>“실제 동전을 던지기 전에 머릿속에 이미 앞면 $a$번, 뒷면
+              $b$번을 본 것과 똑같은 가상 관측 수(pseudo-observations), 즉 증거량(Evidence)”</strong> 역할을 합니다!
+          </p>
+
+          <h3>1.2 회귀(가우시안 우도)에서의 켤레 사전분포</h3>
+          <p>
+            이제 동전 던지기에서 수문 유량 회귀(가우시안 우도 $y \sim \mathcal{N}(\mu, \sigma^2)$)로 넘어오면 두 가지 경우가 있습니다.
+          </p>
+          <div class="der-table-wrap">
+            <table class="der-table">
+              <thead>
+                <tr>
+                  <th>우도 (데이터 분포)</th>
+                  <th>모르는 파라미터</th>
+                  <th>짝을 이루는 켤레 사전분포</th>
+                  <th>주변 예측 분포 $p(y \mid \text{prior})$</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>이항분포 $\mathrm{Binomial}(n, \theta)$</td>
+                  <td>확률 $\theta$ (1개)</td>
+                  <td>베타분포 $\mathrm{Beta}(a, b)$</td>
+                  <td>베타–이항분포</td>
+                </tr>
+                <tr>
+                  <td>정규분포 $\mathcal{N}(\mu, \sigma^2)$ (분산 $\sigma^2$ 앎)</td>
+                  <td>평균 $\mu$ (1개)</td>
+                  <td>정규분포 $\mathcal{N}(\gamma, \sigma_0^2)$</td>
+                  <td>정규분포 $\mathcal{N}(\gamma, \sigma^2 + \sigma_0^2)$</td>
+                </tr>
+                <tr class="hl-row">
+                  <td><strong>정규분포 $\mathcal{N}(\mu, \sigma^2)$ (둘 다 모름!)</strong></td>
+                  <td><strong>평균 $\mu$, 분산 $\sigma^2$ (2개)</strong></td>
+                  <td><strong>정규–역감마 분포 $\mathrm{NIG}(\gamma, \nu, \alpha, \beta)$</strong><br /><span style="font-size:0.84em; color:#64748b;">(Normal-Inverse-Gamma)</span></td>
+                  <td><strong>위치–스케일 Student-$t$ 분포!</strong></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            이 표의 마지막 줄이 바로 <strong>Deep Evidential Regression(DER) 전체의 수학적 뼈대</strong>입니다.
+          </p>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 2: NIG 분포와 채택 이유 -->
+        <!-- ===================================================================== -->
+        <section id="sec2">
+          <h2><span class="der-sec-tag">2단계</span> NIG(Normal-Inverse-Gamma, 정규–역감마) 분포란 무엇이며, 왜 굳이 가정하는가?</h2>
+          <p>
+            앞서 살펴본 대로 <strong>NIG(Normal-Inverse-Gamma, 정규–역감마) 분포</strong>는 가우시안 우도 $\mathcal{N}(\mu, \sigma^2)$에서
+            모르는 두 파라미터인 <strong>평균 $\mu$(Normal 담당)</strong>와 <strong>분산 $\sigma^2$(Inverse-Gamma 담당)</strong>를 하나의 결합 분포로 묶은 것입니다.
+            앞부분인 정규분포(Normal)는 이미 익숙하므로, 먼저 생소할 수 있는 뒷부분 <strong>IG(Inverse-Gamma, 역감마 분포)</strong>의 뜻부터 짚은 뒤(2.1절),
+            두 분포를 하나로 합친 전체 NIG 정의(2.2절)로 넘어가 보겠습니다.
+          </p>
+
+          <h3>2.1 먼저 역감마(Inverse-Gamma, NIG의 ‘IG’) 분포 이해하기</h3>
+          <p>
+            정규분포의 분산 $\sigma^2$은 항상 양수($\sigma^2 \gt 0$)이므로, 분산 위에 씌우는 확률분포도 $(0, \infty)$에서만 정의되어야 합니다.
+            보통 양수 확률변수에는 <strong>감마 분포($\mathrm{Gamma}(\alpha, \beta)$)</strong>를 쓰는데, 통계학에서는 분산의 역수인 <strong>정밀도
+              $\lambda = \frac{1}{\sigma^2}$</strong>에 감마 분포를 씌우면 가우시안 우도의 지수 $\exp(-\frac{\lambda}{2}(y-\mu)^2)$와 모양이 딱
+            맞아떨어집니다.
+          </p>
+          <p>
+            이때 정밀도 $\lambda = \frac{1}{\sigma^2} \sim \mathrm{Gamma}(\alpha, \beta)$의 역수인 <strong>분산 $\sigma^2 =
+              \frac{1}{\lambda}$가 따르는 분포</strong>가 바로 <strong>역감마 분포 $\mathrm{Inv\text{-}Gamma}(\alpha,
+              \beta)$</strong>입니다.
+          </p>
+          <div class="der-eq-box">
+            <div class="der-eq-label">역감마 분포 $\mathrm{Inv\text{-}Gamma}(\alpha, \beta)$의 확률밀도함수와 평균</div>
+            $$p(\sigma^2 \mid \alpha, \beta) = \frac{\beta^\alpha}{\Gamma(\alpha)}
+            \left(\frac{1}{\sigma^2}\right)^{\alpha + 1} \exp\!\left(-\frac{\beta}{\sigma^2}\right), \qquad \sigma^2 \gt
+            0,\;\; \alpha \gt 0,\;\; \beta \gt 0$$
+            $$\mathbb{E}[\sigma^2] = \frac{\beta}{\alpha - 1} \quad (\text{단, } \alpha \gt 1\text{일 때만 유한}), \qquad
+            \mathrm{Var}(\sigma^2) = \frac{\beta^2}{(\alpha - 1)^2(\alpha - 2)} \quad (\alpha \gt 2)$$
+          </div>
+          <p>
+            <em>왜 DER에서 $\alpha \gt 1$을 강제하는가?</em> 위 평균 공식 분모에 $\alpha - 1$이 있기 때문입니다.
+            $\alpha \le 1$이면 역감마 분포의 오른쪽 꼬리가 너무 두꺼워져 평균 분산 $\mathbb{E}[\sigma^2]$이 무한대($+\infty$)로 발산해 버립니다.
+            그래서 신경망 출력층에서 <code class="der-inline">alpha = F.softplus(raw_alpha) + 1.0</code>으로 항상 $1$보다 크게 만듭니다.
+          </p>
+
+          <h3>2.2 정규–역감마(NIG) 분포의 정확한 정의</h3>
+          <p>
+            <strong>NIG(Normal-Inverse-Gamma) 분포</strong>는 모르는 두 파라미터 $(\mu, \sigma^2)$의 결합 확률분포 $p(\mu, \sigma^2)$를 다음과
+            같이 2단계 조건부 곱으로 정의한 분포입니다.
+          </p>
+          <div class="der-eq-box indigo">
+            <div class="der-eq-label">NIG (Normal-Inverse-Gamma) 계층 생성식과 결합 PDF</div>
+            $$\sigma^2 \sim \mathrm{Inv\text{-}Gamma}(\alpha, \beta), \qquad \mu \mid \sigma^2 \sim
+            \mathcal{N}\!\left(\gamma,\; \frac{\sigma^2}{\nu}\right)$$
+            $$p(\mu, \sigma^2 \mid \gamma, \nu, \alpha, \beta) = \mathcal{N}\!\left(\mu \;\Big|\; \gamma,
+            \frac{\sigma^2}{\nu}\right) \cdot \mathrm{Inv\text{-}Gamma}(\sigma^2 \mid \alpha, \beta) =
+            \frac{\beta^\alpha \sqrt{\nu}}{\Gamma(\alpha)\sqrt{2\pi\sigma^2}}\left(\frac{1}{\sigma^2}\right)^{\alpha +
+            1} \exp\!\left(-\frac{2\beta + \nu(\gamma - \mu)^2}{2\sigma^2}\right)$$
+          </div>
+          <p>
+            왜 $\mu$의 분산이 그냥 상수가 아니라 $\frac{\sigma^2}{\nu}$일까요?
+            분산이 $\sigma^2$인 모집단에서 표본 $\nu$개를 뽑아 구한 표본평균의 분산이 정확히 $\frac{\sigma^2}{\nu}$이기 때문입니다!
+            즉, <strong>$\mu \mid \sigma^2 \sim \mathcal{N}(\gamma, \sigma^2/\nu)$는 “이미 $\nu$개의 가상 표본을 관측해서 표본평균
+              $\gamma$를 얻은 상태”</strong>를 그대로 수식으로 옮긴 것입니다.
+          </p>
+
+          <h3>2.3 실제 데이터 $N$개가 들어왔을 때의 베이지안 갱신식 (증거량의 정체!)</h3>
+          <p>
+            NIG 사전분포에 평균이 $\bar{y}$, 제곱편차합이 $S = \sum_{i=1}^{N}(y_i - \bar{y})^2$인 실제 가우시안 관측 데이터 $N$개를 곱해 베이즈 업데이트를 하면,
+            사후분포 역시 완벽한 $\mathrm{NIG}(\gamma', \nu', \alpha', \beta')$가 됩니다.
+          </p>
+          <div class="der-eq-box teal">
+            <div class="der-eq-label">NIG 켤레 사후분포 파라미터 갱신식 ($N$개 데이터 관측 후)</div>
+            $$\gamma' = \frac{\nu\gamma + N\bar{y}}{\nu + N}, \qquad \nu' = \nu + N, \qquad \alpha' = \alpha +
+            \frac{N}{2}, \qquad \beta' = \beta + \frac{1}{2}S + \frac{1}{2}\frac{\nu N}{\nu + N}(\bar{y} - \gamma)^2$$
+          </div>
+          <p>
+            이 갱신식 4개를 들여다보면 NIG의 4개 파라미터가 왜 “증거(Evidence)”라고 불리는지 단번에 납득됩니다.
+          </p>
+          <div class="der-grid-4">
+            <div class="der-card" style="border-top:3px solid #1d4ed8;">
+              <h4>$\gamma \in (-\infty, \infty)$</h4>
+              <p style="margin-bottom:0; font-size:0.89rem;">
+                <strong>위치 (점 예측값)</strong><br />
+                가상 표본들의 평균. 실제 평균 $\bar{y}$와 표본 수($\nu, N$) 비중으로 가중 평균됨.
+              </p>
+            </div>
+            <div class="der-card" style="border-top:3px solid #4338ca;">
+              <h4>$\nu \gt 0$</h4>
+              <p style="margin-bottom:0; font-size:0.89rem;">
+                <strong>평균의 가상 관측 수</strong><br />
+                데이터 $N$개가 추가되면 $\nu + N$으로 증가. 클수록 $\mu$ 추정에 확신함.
+              </p>
+            </div>
+            <div class="der-card" style="border-top:3px solid #0f766e;">
+              <h4>$\alpha \gt 1$</h4>
+              <p style="margin-bottom:0; font-size:0.89rem;">
+                <strong>분산의 가상 관측 수의 절반</strong><br />
+                데이터 $N$개가 추가되면 $\alpha + N/2$로 증가($2\alpha$가 표본 수 단위).
+              </p>
+            </div>
+            <div class="der-card" style="border-top:3px solid #b45309;">
+              <h4>$\beta \gt 0$</h4>
+              <p style="margin-bottom:0; font-size:0.89rem;">
+                <strong>가상 제곱편차합의 절반</strong><br />
+                데이터의 제곱편차합 $\frac{1}{2}S$가 그대로 더해짐. 클수록 예측 분산 증가.
+              </p>
+            </div>
+          </div>
+
+          <h3>2.4 핵심 정리: DER은 왜 굳이 NIG 분포를 가정하는가?</h3>
+          <ol class="der-step-list">
+            <li>
+              <span class="der-step-num">1</span>
+              <strong>평균($\mu$)과 분산($\sigma^2$)을 동시에 모르는 이분산 회귀의 유일한 표준 켤레 사전분포:</strong>
+              이분산 딥러닝은 $\mu(x)$뿐 아니라 데이터 노이즈 $\sigma^2(x)$도 모르므로, 두 파라미터 위에 동시에 분포를 씌워야 합니다. NIG는 가우시안 우도와 켤레 짝을 이루는 가장
+              자연스러운 2차원 상위 분포입니다.
+            </li>
+            <li>
+              <span class="der-step-num">2</span>
+              <strong>이중 적분이 닫힌 형태(Student-$t$)로 풀림 (샘플링·헤시안 불필요):</strong>
+              BNN에서는 적분이 안 되어 MC 샘플링이나 변분 근사(ELBO), 헤시안 역행렬(LLLA)을 써야 했습니다. 반면 NIG를 가정하면 $\iint
+              p(y\mid\mu,\sigma^2)\mathrm{NIG}(\mu,\sigma^2)\,d\mu\,d\sigma^2$가 <strong>단 한 줄의 닫힌
+                공식(Student-$t$)</strong>으로 정확히 적분되어 역전파 학습이 즉시 가능합니다.
+            </li>
+            <li>
+              <span class="der-step-num">3</span>
+              <strong>단 1회 순전파로 Aleatoric과 Epistemic이 닫힌 공식으로 분리됨:</strong>
+              신경망 마지막 출력 뉴런을 2개에서 <strong>4개($\gamma, \nu, \alpha, \beta$)</strong>로만 늘리면, $\widehat{\text{AU}} =
+              \frac{\beta}{\alpha-1}$과 $\widehat{\text{EU}} = \frac{\beta}{\nu(\alpha-1)}$이 즉시 계산됩니다.
+            </li>
+            <li>
+              <span class="der-step-num">4</span>
+              <strong>자동으로 두꺼운 꼬리(Student-$t$) 예측 분포를 얻음:</strong>
+              분산 $\sigma^2$의 불확실성까지 적분으로 녹여 낸 결과물이 정규분포보다 꼬리가 두꺼운 Student-$t$ 분포이므로, 극한 홍수나 관측 스파이크에 덜 민감한 강건성을 부수적으로
+              얻습니다.
+            </li>
+          </ol>
+
+          <!-- 아키텍처 다이어그램 -->
+          <div class="der-arch-box">
+            <div class="der-arch-title">Deep Evidential Regression (DER)의 1-Pass 추론 구조</div>
+            <div class="der-arch-flow">
+              <div class="der-node wide backbone">
+                <strong>시계열 백본 (LSTM / GRU / DLinear 등)</strong><br />
+                입력 시계열 $x$ $\longrightarrow$ 은닉 특징 $\mathbf{h}(x)$
+              </div>
+              <div class="der-arrow">↓ (마지막 선형층 출력 뉴런 4개 + 양수 활성화)</div>
+              <div class="der-arch-row">
+                <div class="der-node param"><strong>$\gamma$</strong> (선형)<br />점 예측 $\hat{y}$</div>
+                <div class="der-node param"><strong>$\nu \gt 0$</strong><br /><code class="der-inline">Softplus</code>
+                </div>
+                <div class="der-node param"><strong>$\alpha \gt 1$</strong><br /><code
+                    class="der-inline">Softplus + 1</code></div>
+                <div class="der-node param"><strong>$\beta \gt 0$</strong><br /><code class="der-inline">Softplus</code>
+                </div>
+              </div>
+              <div class="der-arrow">↓ (상위 NIG 분포에서 $(\mu, \sigma^2)$ 해석적 적분)</div>
+              <div class="der-node wide student">
+                <strong>주변 예측 분포: Student-$t$</strong> $\;\mathrm{St}\!\left(y;\; \gamma,\;
+                \frac{\beta(1+\nu)}{\nu\alpha},\; 2\alpha\right)$<br />
+                $\widehat{\text{AU}} = \dfrac{\beta}{\alpha - 1}, \qquad \widehat{\text{EU}} = \dfrac{\beta}{\nu(\alpha
+                - 1)} = \dfrac{\widehat{\text{AU}}}{\nu}$
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 3: Student-t 분포 -->
+        <!-- ===================================================================== -->
+        <section id="sec3">
+          <h2><span class="der-sec-tag">3단계</span> Student-$t$ 분포란 무엇인가? (분산 혼합과 두꺼운 꼬리)</h2>
+
+          <h3>3.1 통계학적 기원과 “정규분포들의 분산 혼합” 직관</h3>
+          <p>
+            1908년 기네스 맥주 양조장의 통계학자 윌리엄 고셋(필명 <em>Student</em>)은 적은 수의 표본으로 평균을 추정할 때,
+            <strong>모집단의 진짜 분산 $\sigma^2$을 몰라서 표본분산 $s^2$으로 대신 추정하면 정규분포보다 꼬리가 더 두꺼워진다</strong>는 사실을 발견하고 이를
+            <strong>Student-$t$ 분포</strong>로 정립했습니다.
+          </p>
+          <p>
+            DER의 관점에서 Student-$t$ 분포를 이해하는 가장 직관적인 방법은 <strong>“정규분포들의 분산 혼합(Scale Mixture of Gaussians)”</strong>입니다.
+          </p>
+          <ul>
+            <li>분산 $\sigma^2$을 정확히 알면 예측 곡선은 딱 하나의 정규분포 $\mathcal{N}(\gamma, \sigma^2)$입니다.</li>
+            <li>하지만 <strong>분산 $\sigma^2$ 자체를 잘 모른다면</strong>(역감마 분포를 따름), 좁은 정규분포(작은 $\sigma^2$)부터 아주 넓은 정규분포(큰
+              $\sigma^2$)까지 수많은 정규분포를 겹쳐 평균을 내야 합니다.</li>
+            <li>그 결과 중앙은 좁은 정규분포들이 모여 종 모양을 유지하되, 양쪽 바깥쪽은 간혹 섞여 있는 넓은 정규분포들이 끌어올려 주면서 <strong>꼬리가 두꺼운(Heavy-tailed)
+                Student-$t$ 분포</strong>가 탄생합니다!</li>
+          </ul>
+
+          <h3>3.2 위치–스케일 Student-$t$ 분포의 수식과 자유도($df = 2\alpha$)의 역할</h3>
+          <p>
+            중심이 $0$이고 폭이 $1$인 표준 $t$ 분포를 중심 $\gamma$, 스케일 $s \gt 0$, 자유도 $df \gt 0$로 평행이동·확대한
+            <strong>위치–스케일(Location-Scale) Student-$t$ 분포</strong>의 PDF는 다음과 같습니다.
+          </p>
+          <div class="der-eq-box teal">
+            <div class="der-eq-label">위치–스케일 Student-$t$ 확률밀도함수 ($\mathrm{St}(y;\; \gamma,\; s^2,\; df)$)</div>
+            $$p(y \mid \gamma, s^2, df) = \frac{\Gamma\!\left(\frac{df +
+            1}{2}\right)}{\Gamma\!\left(\frac{df}{2}\right)\sqrt{\pi \, df \, s^2}} \left(1 + \frac{(y - \gamma)^2}{df
+            \cdot s^2}\right)^{-\frac{df + 1}{2}}$$
+            $$\mathbb{E}[Y] = \gamma \;\; (df \gt 1), \qquad \mathrm{Var}(Y) = s^2 \cdot \frac{df}{df - 2} \;\; (df \gt
+            2)$$
+          </div>
+          <p>
+            정규분포와 결정적으로 다른 지점은 <strong>지수함수 $\exp(-z^2)$ 대신 다항식 감쇠 $(1 + z^2/df)^{-(df+1)/2}$</strong>가 들어 있다는 점입니다.
+          </p>
+          <ul>
+            <li><strong>정규분포 꼬리:</strong> $|y-\gamma|$가 커지면 $\exp(-c(y-\gamma)^2)$로 초고속 감쇠해 $0$에 달라붙습니다. 따라서 드문 극한
+              홍수(이상치)가 하나만 떨어져도 로그우도가 기하급수적으로 폭발해 모델 전체가 크게 휘청입니다.</li>
+            <li><strong>Student-$t$ 꼬리:</strong> 거듭제곱 법칙(power-law)으로 완만하게 감소하므로 극한 홍수에도 합리적인 확률 밀도가 남고, <strong>자유도 $df
+                = 2\alpha$가 작을수록 꼬리가 두꺼워집니다.</strong></li>
+            <li><strong>정규분포로의 수렴:</strong> 증거가 충분히 쌓여 자유도 $df = 2\alpha \to \infty$가 되면 $\left(1 +
+              \frac{z^2}{df}\right)^{-df/2} \to e^{-z^2/2}$로 완벽하게 <strong>정규분포로 수렴</strong>합니다.</li>
+            <li><strong>$\alpha \gt 1$ 조건과의 재확인:</strong> 위 분산 공식 $\mathrm{Var}(Y) = s^2 \frac{df}{df-2}$가 유한하려면 $df \gt
+              2$, 즉 $2\alpha \gt 2 \iff \mathbf{\alpha \gt 1}$이어야 합니다!</li>
+          </ul>
+
+          <!-- 인터랙티브 시뮬레이터 ① -->
+          <div class="der-sim-box">
+            <div class="der-sim-header">
+              <div class="der-sim-title">직관 체험 ① — Student-$t$ vs. 동일 분산 정규분포: 두꺼운 꼬리와 이상치 NLL 페널티 비교</div>
+              <div class="der-preset-row">
+                <button type="button" class="der-preset-btn sim1-preset active" data-alpha="1.5" data-mode="pdf">극한 두꺼운
+                  꼬리 ($\alpha=1.5, df=3$)</button>
+                <button type="button" class="der-preset-btn sim1-preset" data-alpha="3.0" data-mode="pdf">중간 꼬리
+                  ($\alpha=3.0, df=6$)</button>
+                <button type="button" class="der-preset-btn sim1-preset" data-alpha="20.0" data-mode="pdf">정규분포 수렴
+                  ($\alpha=20, df=40$)</button>
+                <button type="button" class="der-preset-btn sim1-preset" data-alpha="1.8" data-mode="nll">이상치 NLL 페널티
+                  보기</button>
+              </div>
+            </div>
+
+            <div class="der-sim-canvas-wrap">
+              <canvas id="tSimCanvas" class="der-canvas"
+                aria-label="Student-t 분포와 동일 분산 정규분포의 PDF 및 NLL 페널티 비교 그래프"></canvas>
+              <div class="der-sim-legend">
+                <span class="der-legend-item"><span class="der-swatch line" style="background:#0f766e;"></span>
+                  Student-$t$ 분포 ($df = 2\alpha$, DER 예측)</span>
+                <span class="der-legend-item"><span class="der-swatch line"
+                    style="background:#be123c; border-top:2px dashed #be123c; height:0;"></span> 동일한 분산을 가진 정규분포 (GNLL
+                  비교)</span>
+              </div>
+            </div>
+
+            <div class="der-sim-stats">
+              <div class="der-stat-card">
+                <div class="der-stat-label">자유도 $df = 2\alpha$</div>
+                <div class="der-stat-val" id="tStatDf">-</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">비교 기준 총 분산 (고정)</div>
+                <div class="der-stat-val" id="tStatVar">4.00</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">$5\sigma$ 이상치에서 Student-$t$ NLL</div>
+                <div class="der-stat-val" id="tStatNllT">-</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">$5\sigma$ 이상치에서 가우시안 NLL</div>
+                <div class="der-stat-val" id="tStatNllG">-</div>
+              </div>
+            </div>
+
+            <div class="der-controls">
+              <div class="der-ctrl-item">
+                <div class="der-ctrl-top">
+                  <label for="sliderTAlpha">형상 파라미터 $\alpha$ (자유도 $df = 2\alpha$)</label>
+                  <span id="valTAlpha">1.5</span>
+                </div>
+                <input type="range" id="sliderTAlpha" min="1.15" max="25.0" step="0.15" value="1.5" />
+                <div class="der-ctrl-hint">작을수록 꼬리가 두꺼워지고, 클수록 빨간 점선(정규분포)에 겹쳐짐</div>
+              </div>
+              <div class="der-ctrl-item" style="display:flex; flex-direction:column; justify-content:center;">
+                <div style="display:flex; gap:14px; font-size:0.88rem; font-weight:700; color:#1e293b;">
+                  <label style="cursor:pointer;"><input type="radio" name="tPlotMode" value="pdf" checked /> 확률밀도
+                    (PDF)</label>
+                  <label style="cursor:pointer;"><input type="radio" name="tPlotMode" value="nll" /> 오차별 손실
+                    (NLL)</label>
+                </div>
+                <div class="der-ctrl-hint">‘오차별 손실(NLL)’로 바꾸면 극한 이상치에서 정규분포는 이차 폭발, Student-$t$는 로그 완만 증가를 확인</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 4: DER 손실함수 완전 유도 -->
+        <!-- ===================================================================== -->
+        <section id="sec4">
+          <h2><span class="der-sec-tag">4단계</span> DER 손실함수($\mathcal{L}^{\text{NLL}} + \lambda\mathcal{L}^{\text{R}}$)와
+            AU·EU 공식 완전 유도</h2>
+          <p>
+            이제 가장 궁금한 부분인 <strong>“Amini et al. (2020)의 복잡한 DER 손실함수가 정확히 어떤 적분 과정을 거쳐 나왔는가?”</strong>를 한 단계도 건너뛰지 않고
+            유도해 봅니다.
+          </p>
+
+          <h3>4.1 Type-II 최대우도(주변 우도) 이중 적분 3단계 유도</h3>
+          <p>
+            우리의 목표는 NIG 파라미터 $\mathbf{m} = (\gamma, \nu, \alpha, \beta)$가 주어졌을 때, 모르는 $(\mu, \sigma^2)$를 모두 적분해 없앤
+            <strong>주변 우도(Marginal Likelihood, Model Evidence)</strong> $p(y \mid \mathbf{m})$을 구한 뒤 $-\log$를 씌우는 것입니다.
+          </p>
+          <div class="der-eq-box">
+            <div class="der-eq-label">출발점: $(\mu, \sigma^2)$에 대한 이중 적분</div>
+            $$p(y \mid \gamma, \nu, \alpha, \beta) = \int_{0}^{\infty}\int_{-\infty}^{\infty} \mathcal{N}(y \mid \mu,
+            \sigma^2)\, \mathcal{N}\!\left(\mu \;\Big|\; \gamma, \frac{\sigma^2}{\nu}\right)\,
+            \mathrm{Inv\text{-}Gamma}(\sigma^2 \mid \alpha, \beta)\, d\mu\, d\sigma^2$$
+          </div>
+
+          <ol class="der-step-list">
+            <li>
+              <span class="der-step-num">1</span>
+              <strong>내부 적분 ($\mu$ 적분해 없애기):</strong>
+              $\sigma^2$을 고정해 두고 보면, $y = \mu + \varepsilon$에서 $\mu \mid \sigma^2 \sim \mathcal{N}(\gamma,
+              \sigma^2/\nu)$와 $\varepsilon \mid \sigma^2 \sim \mathcal{N}(0, \sigma^2)$는 서로 독립인 정규 확률변수입니다.
+              독립인 두 정규분포의 합은 평균과 분산이 각각 더해지므로, 복잡한 완전제곱식 없이도 $\mu$ 적분이 단번에 끝납니다!
+              $$y \mid \sigma^2 \;\sim\; \mathcal{N}\!\left(\gamma,\;\; \sigma^2 + \frac{\sigma^2}{\nu}\right) =
+              \mathcal{N}\!\left(\gamma,\;\; \sigma^2\frac{1 + \nu}{\nu}\right)$$
+              $$p(y \mid \sigma^2, \gamma, \nu) = \sqrt{\frac{\nu}{2\pi(1+\nu)}}
+              \left(\frac{1}{\sigma^2}\right)^{\frac{1}{2}} \exp\!\left(-\frac{\nu(y -
+              \gamma)^2}{2(1+\nu)\,\sigma^2}\right)$$
+            </li>
+            <li>
+              <span class="der-step-num">2</span>
+              <strong>외부 적분 ($\sigma^2$ 적분해 없애기):</strong>
+              방금 구한 식에 $\mathrm{Inv\text{-}Gamma}(\sigma^2 \mid \alpha, \beta) =
+              \frac{\beta^\alpha}{\Gamma(\alpha)}(\sigma^2)^{-(\alpha+1)}\exp(-\beta/\sigma^2)$를 곱해 $\sigma^2$에 대해
+              적분합니다.
+              $$p(y \mid \mathbf{m}) = \frac{\beta^\alpha}{\Gamma(\alpha)}\sqrt{\frac{\nu}{2\pi(1+\nu)}}
+              \int_{0}^{\infty} \left(\frac{1}{\sigma^2}\right)^{\left(\alpha + \frac{1}{2}\right) + 1}
+              \exp\!\left(-\frac{\beta + \frac{\nu(y-\gamma)^2}{2(1+\nu)}}{\sigma^2}\right) d\sigma^2$$
+              여기서 역감마 분포의 전체 적분이 $1$이라는 항등식 $\displaystyle \int_{0}^{\infty} u^{-(A+1)} e^{-B/u}\,du =
+              \frac{\Gamma(A)}{B^A}$에
+              $A = \alpha + \frac{1}{2}$, $\;B = \beta + \frac{\nu(y-\gamma)^2}{2(1+\nu)}$를 그대로 대입합니다!
+              $$p(y \mid \mathbf{m}) = \frac{\Gamma\!\left(\alpha + \frac{1}{2}\right)}{\Gamma(\alpha)}
+              \sqrt{\frac{\nu}{2\pi(1+\nu)}} \cdot \frac{\beta^\alpha}{\left(\beta +
+              \frac{\nu(y-\gamma)^2}{2(1+\nu)}\right)^{\alpha + \frac{1}{2}}}$$
+            </li>
+            <li>
+              <span class="der-step-num">3</span>
+              <strong>$\Omega = 2\beta(1 + \nu)$ 치환 및 음의 로그($-\log$) 적용:</strong>
+              분모 괄호 안에 $2(1+\nu)$를 통분해 끌어내어 <strong>$\Omega \equiv 2\beta(1 + \nu)$</strong>로 치환하면 식이 놀랍도록 깔끔하게 정리됩니다.
+              $$p(y \mid \mathbf{m}) = \frac{\Gamma\!\left(\alpha + \frac{1}{2}\right)}{\Gamma(\alpha)}
+              \sqrt{\frac{\nu}{\pi}}\, \frac{\Omega^\alpha}{\bigl((y - \gamma)^2\nu + \Omega\bigr)^{\alpha +
+              \frac{1}{2}}} = \mathrm{St}\!\left(y;\; \gamma,\; \frac{\beta(1+\nu)}{\nu\alpha},\; 2\alpha\right)$$
+              여기에 $-\log$를 취하면 바로 논문(Amini et al., 2020, Eq. 8)의 <strong>Student-$t$ 음의 로그우도
+                $\mathcal{L}^{\text{NLL}}$</strong>가 완성됩니다!
+              $$\mathcal{L}^{\text{NLL}}(x, y) = \frac{1}{2}\log\!\left(\frac{\pi}{\nu}\right) - \alpha\log(\Omega) +
+              \left(\alpha + \frac{1}{2}\right)\log\!\Bigl((y - \gamma)^2\nu + \Omega\Bigr) +
+              \log\!\left(\frac{\Gamma(\alpha)}{\Gamma\!\left(\alpha + \frac{1}{2}\right)}\right)$$
+            </li>
+          </ol>
+
+          <h3>4.2 보너스 증명: 왜 Student-$t$ NLL은 극한 이상치에서 기울기가 폭발하지 않는가?</h3>
+          <p>
+            방금 유도한 $\mathcal{L}^{\text{NLL}}$을 점 예측값 $\gamma$로 한 번 편미분해 보면 가우시안 MSE/GNLL과의 차이가 극명하게 드러납니다.
+          </p>
+          <div class="der-eq-box teal">
+            <div class="der-eq-label">점 예측 $\gamma$에 대한 그래디언트 비교</div>
+            $$\text{가우시안 GNLL: } \frac{\partial \mathcal{L}_{\text{GNLL}}}{\partial \mu} = -\frac{y - \mu}{\sigma^2}
+            \;\propto\; |y - \mu| \quad (\text{오차가 커질수록 기울기 무한 폭발})$$
+            $$\text{Student-}t\text{ NLL: } \frac{\partial \mathcal{L}^{\text{NLL}}}{\partial \gamma} = -\frac{(2\alpha
+            + 1)\,\nu\,(y - \gamma)}{\nu(y - \gamma)^2 + \Omega} \;\xrightarrow{|y-\gamma|\to\infty}\;
+            O\!\left(\frac{1}{|y - \gamma|}\right) \to 0$$
+          </div>
+          <p>
+            분자에는 $(y - \gamma)$가 $1$차로, 분모에는 $(y - \gamma)^2$가 $2$차로 들어가므로, <strong>센서 오작동이나 극단적 이상치가 하나 들어와도 기울기가 폭발하지 않고 오히려
+            부드럽게 감쇠(redescending M-estimator)</strong>해 모델 전체의 학습을 보호합니다.
+          </p>
+
+          <h3>4.3 Aleatoric($\widehat{\text{AU}}$)과 Epistemic($\widehat{\text{EU}}$) 닫힌 공식 유도</h3>
+          <p>
+            NIG 상위 분포 위에서 전체 분산 법칙을 적용하면 두 불확실성이 즉시 계산됩니다.
+          </p>
+          <div class="der-eq-box indigo">
+            <div class="der-eq-label">DER 불확실성 분해 공식 (단일 순전파)</div>
+            $$\mathbb{E}[y] = \gamma, \qquad \widehat{\text{AU}} = \mathbb{E}[\sigma^2] = \frac{\beta}{\alpha - 1},
+            \qquad \widehat{\text{EU}} = \mathrm{Var}(\mu) = \mathbb{E}\!\left[\frac{\sigma^2}{\nu}\right] =
+            \frac{\beta}{\nu(\alpha - 1)} = \frac{\widehat{\text{AU}}}{\nu}$$
+            $$\mathrm{Var}(y) = \widehat{\text{AU}} + \widehat{\text{EU}} = \frac{\beta(1 + \nu)}{\nu(\alpha - 1)} =
+            \underbrace{\frac{\beta(1+\nu)}{\nu\alpha}}_{s^2} \cdot \underbrace{\frac{2\alpha}{2\alpha - 2}}_{df/(df-2)}
+            \quad (\text{Student-}t \text{ 분산과 정확 일치!})$$
+          </div>
+
+          <h3>4.4 증거 정규화 항 $\mathcal{L}^{\text{R}}$은 왜 추가했는가?</h3>
+          <p>
+            Amini et al. (2020)은 $\mathcal{L}^{\text{NLL}}$만으로는 예측이 틀린 지점에서 모델이 불확실성(낮은 증거량)을 충분히 키우도록 유도하기 어렵다고 보고,
+            <strong>오차에 비례해 총 증거량에 벌점을 매기는 정규화 항 $\mathcal{L}^{\text{R}}$</strong>을 더했습니다.
+          </p>
+          <div class="der-eq-box amber">
+            <div class="der-eq-label">최종 DER 손실함수 (Amini et al., 2020)</div>
+            $$\mathcal{L}_{\text{DER}}(x, y) = \mathcal{L}^{\text{NLL}}(x, y) + \lambda\, \mathcal{L}^{\text{R}}(x, y),
+            \qquad \mathcal{L}^{\text{R}}(x, y) = |y - \gamma| \cdot (2\nu + \alpha)$$
+          </div>
+          <p>
+            직관은 단순합니다. <strong>예측 오차 $|y - \gamma|$가 큰데도 총 증거량 $\Phi = 2\nu + \alpha$을 크게 출력하면(즉, 틀렸는데 과신하면) 큰 벌점을 주어
+              증거량을 $0$ 쪽으로 깎아내리려는 장치</strong>이며, $\lambda \ge 0$로 강도를 조절합니다.
+            그러나 바로 이 설계가 다음 5단계에서 살펴볼 치명적인 수학적 한계의 핵심 원인이 됩니다.
+          </p>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 5: 치명적 한계 4가지 -->
+        <!-- ===================================================================== -->
+        <section id="sec5">
+          <h2><span class="der-sec-tag">5단계</span> 치명적인 수학적 한계 4가지 (Meinert et al., 2023 &amp; 비식별성)</h2>
+          <p>
+            DER은 매력적인 아이디어지만, 이후 <strong>Meinert et al. (2023, AAAI)</strong>을 비롯한 이론 연구들에서 <strong>네 가지 구조적
+              결함</strong>이 정밀하게 비판되었습니다.
+          </p>
+
+          <h3>① 4개 출력 vs. 3개 자유도: NLL 자체의 과잉 매개변수화 (Over-parameterization)</h3>
+          <p>
+            주변 분포인 Student-$t$ 분포 $\mathrm{St}\!\left(y;\; \gamma,\; \frac{\beta(1+\nu)}{\nu\alpha},\; 2\alpha\right)$의
+            모양을 결정하는 독립 파라미터는 <strong>딱 3개</strong>(위치 $\gamma$, 스케일 제곱 $s^2$, 자유도 $2\alpha$)뿐입니다.
+            그런데 신경망은 <strong>4개($\gamma, \nu, \alpha, \beta$)</strong>를 출력합니다!
+          </p>
+          <p>
+            따라서 $\gamma$와 $\alpha$가 고정된 상태에서 <strong>$\frac{\beta(1 + \nu)}{\nu}$의 값만 일정하게 유지하면, $\nu$와 $\beta$를 어떻게
+              바꾸어도 Student-$t$ 곡선과 $\mathcal{L}^{\text{NLL}}$ 값이 소수점 끝까지 100% 똑같습니다!</strong>
+          </p>
+          <div class="der-table-wrap">
+            <table class="der-table">
+              <thead>
+                <tr>
+                  <th>파라미터 조합 ($y=13.5,\; \gamma=10,\; \alpha=3$ 고정)</th>
+                  <th>$\mathcal{L}^{\text{NLL}}$ (완벽히 동일!)</th>
+                  <th>추정 $\widehat{\text{AU}} = \frac{\beta}{\alpha-1}$</th>
+                  <th>추정 $\widehat{\text{EU}} = \frac{\beta}{\nu(\alpha-1)}$</th>
+                  <th>총 분산 $\widehat{\text{AU}}+\widehat{\text{EU}}$</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>조합 1:</strong> $\nu = 2.5,\; \beta = 4.000$</td>
+                  <td><strong>$3.858844$</strong></td>
+                  <td><strong>$2.000$</strong></td>
+                  <td><strong>$0.800$</strong></td>
+                  <td>$2.800$</td>
+                </tr>
+                <tr class="hl-row">
+                  <td><strong>조합 2:</strong> $\nu = 10.0,\; \beta = 5.091$</td>
+                  <td><strong>$3.858844$</strong></td>
+                  <td><strong>$2.545$</strong></td>
+                  <td><strong>$0.255$</strong></td>
+                  <td>$2.800$</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            총 분산($2.800$)과 우도($3.858844$)는 한 치도 다르지 않은데, <strong>Epistemic이 $0.800$에서 $0.255$로 $3$배 넘게 제멋대로
+              바뀝니다.</strong>
+            즉, <strong>$\mathcal{L}^{\text{NLL}}$만으로는 Aleatoric과 Epistemic을 수학적으로 분리(식별)할 능력이 아예 0입니다.</strong>
+          </p>
+
+          <!-- 인터랙티브 시뮬레이터 ② -->
+          <div class="der-sim-box">
+            <div class="der-sim-header">
+              <div class="der-sim-title">직관 체험 ② — DER 과잉 매개변수화(비식별성) 실험실: $\nu$를 움직여도 NLL은 0.000000 불변!</div>
+              <div class="der-preset-row">
+                <button type="button" class="der-preset-btn sim2-preset" data-nu="0.8">낮은 증거 ($\nu=0.8$)</button>
+                <button type="button" class="der-preset-btn sim2-preset active" data-nu="2.5">조합 1 ($\nu=2.5$)</button>
+                <button type="button" class="der-preset-btn sim2-preset" data-nu="10.0">조합 2 ($\nu=10.0$)</button>
+              </div>
+            </div>
+
+            <div class="der-sim-canvas-wrap">
+              <canvas id="ovpSimCanvas" class="der-canvas"
+                aria-label="동일한 Student-t 분포와 NLL을 유지하면서 AU와 EU 비율이 극적으로 바뀌는 그래프"></canvas>
+              <div class="der-sim-legend">
+                <span class="der-legend-item"><span class="der-swatch line" style="background:#1d4ed8;"></span>
+                  Student-$t$ 예측 분포 (절대 움직이지 않음!)</span>
+                <span class="der-legend-item"><span class="der-swatch" style="background:#0f766e;"></span> 추정 Aleatoric
+                  ($\widehat{\text{AU}}$)</span>
+                <span class="der-legend-item"><span class="der-swatch" style="background:#e11d48;"></span> 추정 Epistemic
+                  ($\widehat{\text{EU}}$)</span>
+              </div>
+            </div>
+
+            <div class="der-sim-stats">
+              <div class="der-stat-card">
+                <div class="der-stat-label">조정된 $\beta$ ($\frac{\beta(1+\nu)}{\nu}=5.6$ 고정)</div>
+                <div class="der-stat-val" id="ovpStatBeta">-</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">Student-$t$ NLL ($y=13.5$)</div>
+                <div class="der-stat-val" id="ovpStatNll" style="color:#0f766e;">3.858844</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">추정 $\widehat{\text{AU}}$ (총 분산 중 비중)</div>
+                <div class="der-stat-val" id="ovpStatAU">-</div>
+              </div>
+              <div class="der-stat-card">
+                <div class="der-stat-label">추정 $\widehat{\text{EU}}$ (총 분산 중 비중)</div>
+                <div class="der-stat-val" id="ovpStatEU">-</div>
+              </div>
+            </div>
+
+            <div class="der-controls">
+              <div class="der-ctrl-item">
+                <div class="der-ctrl-top">
+                  <label for="sliderOvpNu">증거 파라미터 $\nu$ 조절 ($\gamma=10,\; \alpha=3$ 고정)</label>
+                  <span id="valOvpNu">2.5</span>
+                </div>
+                <input type="range" id="sliderOvpNu" min="0.4" max="15.0" step="0.1" value="2.5" />
+                <div class="der-ctrl-hint">슬라이더를 움직여 보세요: 왼쪽 Student-$t$ 곡선과 NLL은 완벽히 멈춰 있는데, 오른쪽
+                  $\widehat{\text{AU}}/\widehat{\text{EU}}$ 막대만 극적으로 바뀝니다!</div>
+              </div>
+            </div>
+          </div>
+
+          <h3>② 휴리스틱 정규화 항 $\lambda\mathcal{L}^{\text{R}}$ 의존성과 홍수기 Aleatoric $\to$ Epistemic 누수</h3>
+          <p>
+            $\mathcal{L}^{\text{NLL}}$이 $\widehat{\text{AU}}$와 $\widehat{\text{EU}}$를 가르지 못하므로, 결국 두 불확실성의 분배는 전적으로 정규화
+            항 $\lambda |y - \gamma|(2\nu + \alpha)$에 맡겨집니다.
+            그런데 수문 시계열에서 <strong>관측 노이즈(Aleatoric)가 큰 홍수기</strong>에는 모델이 정확해도 $|y - \gamma|$가 자연스럽게 큽니다.
+            그러면 $\mathcal{L}^{\text{R}}$이 “오차가 크네? 증거량 $\nu$를 줄여라!”라고 벌점을 매겨 $\nu$를 깎아내리고, 결국 <strong>순수 Aleatoric 노이즈가
+              큰 구간에서 $\widehat{\text{EU}}$가 덩달아 치솟는 심각한 누수(얽힘)</strong>가 발생합니다.
+            또한 $\lambda$ 하이퍼파라미터를 조금만 바꿔도 $\widehat{\text{AU}}/\widehat{\text{EU}}$ 비율이 크게 출렁입니다.
+          </p>
+
+          <h3>③ 구조적 비례 얽힘: $\widehat{\text{EU}} = \frac{\widehat{\text{AU}}}{\nu}$</h3>
+          <p>
+            공식 자체에서 Epistemic이 Aleatoric에 $\frac{1}{\nu}$를 곱한 형태로 묶여 있습니다.
+            학습 중 $\nu(x)$가 입력에 따라 충분히 변별력을 갖지 못하고 상수에 가깝게 수렴하면, $\widehat{\text{EU}}(x)$는 사실상 $\widehat{\text{AU}}(x)$의
+            단순 상수배 복제품이 되어 두 불확실성 간의 상관계수가 $1$에 가까워집니다.
+          </p>
+
+          <h3>④ OOD 비식별성 (기대 위험 $\mathcal{R}$의 $0 = 0$ 퇴화)</h3>
+          <p>
+            DER 역시 학습 분포 $p_{\text{train}}(x)$ 위에서 기대 위험 $\mathcal{R} = \int_{\mathcal{X}}
+            p_{\text{train}}(x)\,\mathbb{E}_{y\mid x}[\mathcal{L}_{\text{DER}}]\,dx$를 최소화합니다.
+            학습 데이터가 없는 <strong>OOD 영역($p_{\text{train}}(x_{\text{OOD}}) = 0$)</strong>에서는 NLL과 정규화 항 모두 $0=0$으로 퇴화해
+            그래디언트가 $0$입니다.
+            따라서 사상 초유의 극한 홍수(OOD)가 들어왔을 때 신경망이 자동으로 $\nu \to 0$을 출력해 Epistemic을 키워 줄 것이라는 <strong>수학적 보장은 전혀
+              없으며</strong>, LSTM 같은 포화 백본에서는 OOD에서 오히려 과신하는 실패 사례가 빈번합니다.
+          </p>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- SECTION 6: PyTorch 코드 + 5개 방법론 비교 -->
+        <!-- ===================================================================== -->
+        <section id="sec6">
+          <h2><span class="der-sec-tag">6단계</span> PyTorch 구현 코드, 5가지 방법론 최종 비교 및 참고문헌</h2>
+
+          <h3>6.1 PyTorch 구현 코드 (NIG 4-헤드 출력 + DER 손실함수)</h3>
+          <pre class="der-code"><code>import math
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+
+class EvidentialHead(nn.Module):
+    """백본 특징 h(x)에서 NIG 4개 파라미터 (gamma, nu, alpha, beta) 출력"""
+    def __init__(self, in_features, eps=1e-6):
+        super().__init__()
+        self.linear = nn.Linear(in_features, 4)
+        self.eps = eps
+
+    def forward(self, h):
+        raw = self.linear(h)
+        gamma, raw_nu, raw_alpha, raw_beta = torch.chunk(raw, 4, dim=-1)
+        nu = F.softplus(raw_nu) + self.eps           # nu > 0
+        alpha = F.softplus(raw_alpha) + 1.0 + self.eps  # alpha > 1 (유한 평균 필수)
+        beta = F.softplus(raw_beta) + self.eps       # beta > 0
+        return gamma.squeeze(-1), nu.squeeze(-1), alpha.squeeze(-1), beta.squeeze(-1)
+
+
+def der_loss(y, gamma, nu, alpha, beta, lam=0.01):
+    """Amini et al. (2020) Deep Evidential Regression 손실함수"""
+    # 1. Student-t 음의 로그우도 (NLL)
+    omega = 2.0 * beta * (1.0 + nu)
+    nll = (
+        0.5 * torch.log(math.pi / nu)
+        - alpha * torch.log(omega)
+        + (alpha + 0.5) * torch.log(nu * (y - gamma) ** 2 + omega)
+        + torch.lgamma(alpha)
+        - torch.lgamma(alpha + 0.5)
+    )
+
+    # 2. 증거 정규화 항 (Evidence Regularizer)
+    reg = torch.abs(y - gamma) * (2.0 * nu + alpha)
+
+    return (nll + lam * reg).mean()
+
+
+@torch.no_grad()
+def der_predict_uncertainties(gamma, nu, alpha, beta):
+    """단일 순전파로 점 예측, Aleatoric, Epistemic 동시 반환"""
+    au = beta / (alpha - 1.0)
+    eu = beta / (nu * (alpha - 1.0))
+    return gamma, au, eu</code></pre>
+
+          <h3>6.2 수문 시계열 불확실성 분리 5가지 방법론 최종 비교표</h3>
+          <div class="der-table-wrap">
+            <table class="der-table">
+              <thead>
+                <tr>
+                  <th>방법론</th>
+                  <th>추론 비용</th>
+                  <th>출력 분포 특성 (수문 꼬리)</th>
+                  <th>Aleatoric / Epistemic 분리 메커니즘</th>
+                  <th>핵심 강점</th>
+                  <th>핵심 약점 / 얽힘 포인트</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>1. 이분산 MC Dropout</strong></td>
+                  <td>$T$배</td>
+                  <td>대칭 가우시안</td>
+                  <td>분산 헤드 평균 + 마스크 예측 분산</td>
+                  <td>구현 간편, 드롭아웃의 과적합 억제</td>
+                  <td>학습 중 마스크 변동이 $\widehat{\text{AU}}$에 직접 혼입(중복 계산)</td>
+                </tr>
+                <tr>
+                  <td><strong>2. 이분산 Deep Ensembles</strong></td>
+                  <td>$M$배 (학습도 $M$배)</td>
+                  <td>가우시안 혼합</td>
+                  <td>$M$개 분산 헤드 평균 + 멤버 간 분산</td>
+                  <td>OOD 탐지·다봉 탐색 최강 기준선</td>
+                  <td>높은 계산 비용, 과적합 시 $-2\mathrm{Cov}$로 $\widehat{\text{AU}}$ 과소추정</td>
+                </tr>
+                <tr>
+                  <td><strong>3. CMAL + Ensemble / MC</strong></td>
+                  <td>$M$배</td>
+                  <td><strong>비대칭·다봉 라플라스 혼합</strong></td>
+                  <td>1단계 내부 혼합 분산 + 2단계 멤버 분산</td>
+                  <td>수문 비대칭·홍수 긴 꼬리 표현 최강</td>
+                  <td>$4K$ 출력 안정화 필요, 분산만으로 평가 시 왜곡</td>
+                </tr>
+                <tr>
+                  <td><strong>4. Last-Layer Laplace (LLLA)</strong></td>
+                  <td><strong>1배</strong> (사후 장착)</td>
+                  <td>대칭 가우시안</td>
+                  <td>분산 헤드 $\hat{\sigma}^2(x)$ + 헤시안 투영 $\mathbf{h}^\top\mathbf{H}^{-1}\mathbf{h}$</td>
+                  <td>기존 모델 재학습 없이 단일 순전파로 EU 산출</td>
+                  <td>백본 특징 포화(LSTM) 무시, 단일 봉우리 근사</td>
+                </tr>
+                <tr class="hl-row">
+                  <td><strong>5. Deep Evidential (DER)</strong></td>
+                  <td><strong>1배</strong></td>
+                  <td><strong>대칭 두꺼운 꼬리 (Student-$t$)</strong></td>
+                  <td>$\frac{\beta}{\alpha-1}$ vs. $\frac{\beta}{\nu(\alpha-1)}$</td>
+                  <td>단일 순전파, 이상치에 강한 Student-$t$ 우도</td>
+                  <td>4 vs. 3 과잉 매개변수화 비식별, $\lambda$ 민감, OOD 보장 없음</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="der-callout teal">
+            <div class="der-callout-title">수문 시계열 연구에서의 실용적 포지셔닝</div>
+            DER은 논문 실험에서 <strong>LLLA와 대조되는 “단일 순전파 기준선(Single-pass baseline)”</strong>으로 배치할 때 가장 큰 학술적 가치를 발휘합니다.
+            같은 단일 순전파 방식이라도 <strong>LLLA는 학습 데이터 특징 공간의 공분산(헤시안)을 기하학적으로 직접 투영</strong>하는 반면,
+            <strong>DER은 4-파라미터 과잉 매개변수화와 휴리스틱 정규화 항 $\lambda$에 의존해 수문 홍수기에서 $\widehat{\text{AU}}$와
+              $\widehat{\text{EU}}$가 쉽게 얽힌다</strong>는 가설을
+            합성 데이터(알려진 $\sigma_{\text{obs}}^2$)와 실제 극한 홍수 OOD 사상으로 비교 검증하면 매우 설득력 있는 연구 결과를 얻을 수 있습니다.
+          </div>
+
+          <div class="der-ref">
+            <strong>주요 참고 문헌</strong>
+            <ul style="margin:8px 0 0 0;">
+              <li>Amini, A., Schwarting, W., Soleimany, A., &amp; Rus, D. (2020). <em>Deep Evidential Regression</em>.
+                NeurIPS 2020.</li>
+              <li>Meinert, N., Gawlikowski, J., &amp; Lavin, A. (2023). <em>The Unreasonable Effectiveness of Deep
+                  Evidential Regression</em>. AAAI 2023.</li>
+              <li>Murphy, K. P. (2007). <em>Conjugate Bayesian analysis of the Gaussian distribution</em>. Technical
+                Report, University of British Columbia.</li>
+              <li>Bishop, C. M. (2006). <em>Pattern Recognition and Machine Learning</em>. Springer. (Ch. 2.3.7
+                Student's $t$-distribution &amp; Conjugate Priors)</li>
+            </ul>
+          </div>
+        </section>
+      </article>
+
+      <!-- 인터랙티브 시뮬레이터 스크립트 2종 (순수 바닐라 JS, Blogger & GitHub Pages 공용) -->
+      <script>
+        (function () {
+          /* 감마 함수 로그 (Lanczos 근사) — 외부 라이브러리 없이 Student-t 정확 계산 */
+          function logGamma(z) {
+            var p = [
+              676.5203681218851, -1259.1392167224028, 771.32342877765313,
+              -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+              9.9843695780195716e-6, 1.5056327351493116e-7
+            ];
+            if (z < 0.5) {
+              return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+            }
+            z -= 1;
+            var x = 0.99999999999980993;
+            for (var i = 0; i < p.length; i++) {
+              x += p[i] / (z + i + 1);
+            }
+            var t = z + p.length - 0.5;
+            return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+          }
+
+          function studentTPdf(y, loc, scaleSq, df) {
+            var logC = logGamma(0.5 * (df + 1)) - logGamma(0.5 * df) - 0.5 * Math.log(Math.PI * df * scaleSq);
+            var logP = logC - 0.5 * (df + 1) * Math.log(1 + ((y - loc) * (y - loc)) / (df * scaleSq));
+            return Math.exp(logP);
+          }
+
+          function studentTNll(y, loc, scaleSq, df) {
+            var logC = logGamma(0.5 * (df + 1)) - logGamma(0.5 * df) - 0.5 * Math.log(Math.PI * df * scaleSq);
+            return -(logC - 0.5 * (df + 1) * Math.log(1 + ((y - loc) * (y - loc)) / (df * scaleSq)));
+          }
+
+          function gaussPdf(y, loc, variance) {
+            return (1 / Math.sqrt(2 * Math.PI * variance)) * Math.exp(-0.5 * (y - loc) * (y - loc) / variance);
+          }
+
+          function gaussNll(y, loc, variance) {
+            return 0.5 * Math.log(2 * Math.PI * variance) + 0.5 * (y - loc) * (y - loc) / variance;
+          }
+
+          /* =========================================================
+             시뮬레이터 1: Student-t vs 동일 분산 정규분포 (PDF / NLL)
+             ========================================================= */
+          var canvas1 = document.getElementById('tSimCanvas');
+          if (canvas1) {
+            var ctx1 = canvas1.getContext('2d');
+            var sliderAlpha = document.getElementById('sliderTAlpha');
+            var valAlpha = document.getElementById('valTAlpha');
+            var statDf = document.getElementById('tStatDf');
+            var statNllT = document.getElementById('tStatNllT');
+            var statNllG = document.getElementById('tStatNllG');
+            var modeRadios = document.querySelectorAll('input[name="tPlotMode"]');
+
+            var fixedVar = 4.0; // sigma = 2.0
+            var fixedStd = Math.sqrt(fixedVar);
+
+            function getMode() {
+              for (var i = 0; i < modeRadios.length; i++) {
+                if (modeRadios[i].checked) return modeRadios[i].value;
+              }
+              return 'pdf';
+            }
+
+            function renderSim1() {
+              var alpha = parseFloat(sliderAlpha.value);
+              var df = 2.0 * alpha;
+              // Var = scaleSq * df / (df - 2) = fixedVar => scaleSq = fixedVar * (df - 2) / df
+              var scaleSq = fixedVar * (df - 2.0) / df;
+              var mode = getMode();
+
+              valAlpha.textContent = alpha.toFixed(2);
+              statDf.textContent = df.toFixed(2);
+              var outlierY = 5.0 * fixedStd; // 5 sigma = 10.0
+              statNllT.textContent = studentTNll(outlierY, 0, scaleSq, df).toFixed(2);
+              statNllG.textContent = gaussNll(outlierY, 0, fixedVar).toFixed(2);
+
+              var dpr = window.devicePixelRatio || 1;
+              var rect = canvas1.getBoundingClientRect();
+              var cssW = Math.max(280, rect.width);
+              var cssH = rect.height || 300;
+              canvas1.width = Math.round(cssW * dpr);
+              canvas1.height = Math.round(cssH * dpr);
+              ctx1.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+              var padL = 48, padR = 20, padT = 20, padB = 36;
+              var plotW = cssW - padL - padR;
+              var plotH = cssH - padT - padB;
+
+              var xMin = (mode === 'pdf') ? -10.0 : 0.0;
+              var xMax = (mode === 'pdf') ? 10.0 : 12.0;
+              var N = 260;
+              var xs = [], tVals = [], gVals = [];
+              var yMax = (mode === 'pdf') ? 0.30 : 20.0;
+
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var tv = (mode === 'pdf') ? studentTPdf(x, 0, scaleSq, df) : studentTNll(x, 0, scaleSq, df);
+                var gv = (mode === 'pdf') ? gaussPdf(x, 0, fixedVar) : gaussNll(x, 0, fixedVar);
+                xs.push(x);
+                tVals.push(tv);
+                gVals.push(gv);
+                if (mode === 'pdf') {
+                  if (tv > yMax) yMax = tv * 1.12;
+                  if (gv > yMax) yMax = gv * 1.12;
+                }
+              }
+
+              function toX(x) { return padL + ((x - xMin) / (xMax - xMin)) * plotW; }
+              function toY(v) { return padT + plotH - (Math.min(v, yMax) / yMax) * plotH; }
+
+              ctx1.clearRect(0, 0, cssW, cssH);
+
+              // 격자
+              ctx1.strokeStyle = '#e2e8f0';
+              ctx1.lineWidth = 1;
+              ctx1.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+              for (var g = 0; g <= 4; g++) {
+                var vy = (yMax * g) / 4;
+                var py = toY(vy);
+                ctx1.beginPath();
+                ctx1.moveTo(padL, py);
+                ctx1.lineTo(padL + plotW, py);
+                ctx1.stroke();
+                ctx1.fillStyle = '#64748b';
+                ctx1.textAlign = 'right';
+                ctx1.fillText((mode === 'pdf') ? vy.toFixed(2) : vy.toFixed(0), padL - 6, py + 4);
+              }
+
+              var xTicks = (mode === 'pdf') ? [-10, -6, -2, 0, 2, 6, 10] : [0, 2, 4, 6, 8, 10, 12];
+              for (var t = 0; t < xTicks.length; t++) {
+                var px = toX(xTicks[t]);
+                ctx1.fillStyle = '#64748b';
+                ctx1.textAlign = 'center';
+                ctx1.fillText(String(xTicks[t]), px, padT + plotH + 18);
+              }
+              ctx1.fillStyle = '#475569';
+              ctx1.fillText(mode === 'pdf' ? '오차 (y - γ)   [σ = 2.0 고정]' : '절대 오차 |y - γ|   [σ = 2.0, x=10이 5σ 이상치]', padL + plotW / 2, padT + plotH + 33);
+
+              // 축선
+              ctx1.strokeStyle = '#94a3b8';
+              ctx1.lineWidth = 1.2;
+              ctx1.beginPath();
+              ctx1.moveTo(padL, padT);
+              ctx1.lineTo(padL, padT + plotH);
+              ctx1.lineTo(padL + plotW, padT + plotH);
+              ctx1.stroke();
+
+              ctx1.save();
+              ctx1.beginPath();
+              ctx1.rect(padL, padT, plotW, plotH);
+              ctx1.clip();
+
+              if (mode === 'pdf') {
+                ctx1.beginPath();
+                ctx1.moveTo(toX(xs[0]), toY(0));
+                for (var i = 0; i <= N; i++) ctx1.lineTo(toX(xs[i]), toY(tVals[i]));
+                ctx1.lineTo(toX(xs[N]), toY(0));
+                ctx1.closePath();
+                ctx1.fillStyle = 'rgba(15, 118, 110, 0.11)';
+                ctx1.fill();
+              }
+
+              // 가우시안 곡선 (점선)
+              ctx1.strokeStyle = '#be123c';
+              ctx1.lineWidth = 2.2;
+              ctx1.setLineDash([6, 4]);
+              ctx1.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var px = toX(xs[i]), py = padT + plotH - (gVals[i] / yMax) * plotH;
+                if (i === 0) ctx1.moveTo(px, py); else ctx1.lineTo(px, py);
+              }
+              ctx1.stroke();
+              ctx1.setLineDash([]);
+
+              // Student-t 곡선 (실선)
+              ctx1.strokeStyle = '#0f766e';
+              ctx1.lineWidth = 2.6;
+              ctx1.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var px = toX(xs[i]), py = padT + plotH - (tVals[i] / yMax) * plotH;
+                if (i === 0) ctx1.moveTo(px, py); else ctx1.lineTo(px, py);
+              }
+              ctx1.stroke();
+
+              ctx1.restore();
+            }
+
+            sliderAlpha.addEventListener('input', renderSim1);
+            for (var r = 0; r < modeRadios.length; r++) {
+              modeRadios[r].addEventListener('change', renderSim1);
+            }
+            var pBtns = document.querySelectorAll('.der-guide-root .sim1-preset');
+            for (var p = 0; p < pBtns.length; p++) {
+              pBtns[p].addEventListener('click', function () {
+                for (var k = 0; k < pBtns.length; k++) pBtns[k].classList.remove('active');
+                this.classList.add('active');
+                sliderAlpha.value = this.getAttribute('data-alpha');
+                var targetMode = this.getAttribute('data-mode');
+                for (var r = 0; r < modeRadios.length; r++) {
+                  modeRadios[r].checked = (modeRadios[r].value === targetMode);
+                }
+                renderSim1();
+              });
+            }
+            window.addEventListener('resize', renderSim1);
+            renderSim1();
+          }
+
+          /* =========================================================
+             시뮬레이터 2: DER 과잉 매개변수화(비식별성) 실험실
+             ========================================================= */
+          var canvas2 = document.getElementById('ovpSimCanvas');
+          if (canvas2) {
+            var ctx2 = canvas2.getContext('2d');
+            var sliderNu = document.getElementById('sliderOvpNu');
+            var valNu = document.getElementById('valOvpNu');
+            var statBeta = document.getElementById('ovpStatBeta');
+            var statNll = document.getElementById('ovpStatNll');
+            var statAU = document.getElementById('ovpStatAU');
+            var statEU = document.getElementById('ovpStatEU');
+
+            var gamma0 = 10.0;
+            var alpha0 = 3.0;
+            var df0 = 2.0 * alpha0; // 6.0
+            var yObs = 13.5;
+            // beta * (1 + nu) / nu = 5.6 고정 -> Total Var = 5.6 / (alpha - 1) = 2.80 고정
+            var constRatio = 4.0 * (1.0 + 2.5) / 2.5; // 5.6
+            var scaleSq0 = constRatio / alpha0;       // 5.6 / 3 = 1.866667
+
+            function renderSim2() {
+              var nu = parseFloat(sliderNu.value);
+              var beta = constRatio * nu / (1.0 + nu);
+              var omega = 2.0 * beta * (1.0 + nu);
+              var nll = (
+                0.5 * Math.log(Math.PI / nu)
+                - alpha0 * Math.log(omega)
+                + (alpha0 + 0.5) * Math.log((yObs - gamma0) * (yObs - gamma0) * nu + omega)
+                + logGamma(alpha0) - logGamma(alpha0 + 0.5)
+              );
+              var au = beta / (alpha0 - 1.0);
+              var eu = beta / (nu * (alpha0 - 1.0));
+              var tot = au + eu; // 항상 2.80
+
+              valNu.textContent = nu.toFixed(1);
+              statBeta.textContent = beta.toFixed(3);
+              statNll.textContent = nll.toFixed(6);
+              statAU.textContent = au.toFixed(3) + ' (' + Math.round(au / tot * 100) + '%)';
+              statEU.textContent = eu.toFixed(3) + ' (' + Math.round(eu / tot * 100) + '%)';
+
+              var dpr = window.devicePixelRatio || 1;
+              var rect = canvas2.getBoundingClientRect();
+              var cssW = Math.max(280, rect.width);
+              var cssH = rect.height || 300;
+              canvas2.width = Math.round(cssW * dpr);
+              canvas2.height = Math.round(cssH * dpr);
+              ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+              ctx2.clearRect(0, 0, cssW, cssH);
+
+              // 좌측 64%: Student-t 예측 분포 (불변!), 우측 36%: AU/EU 누적 막대 (극적 변화!)
+              var splitX = Math.round(cssW * 0.62);
+
+              // ----- 좌측 패널: Student-t 곡선 -----
+              var padL = 42, padR = 16, padT = 26, padB = 36;
+              var pW = splitX - padL - padR;
+              var pH = cssH - padT - padB;
+              var xMin = 3.0, xMax = 17.0, yMax = 0.34;
+
+              function toX(x) { return padL + ((x - xMin) / (xMax - xMin)) * pW; }
+              function toY(v) { return padT + pH - (v / yMax) * pH; }
+
+              ctx2.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx2.fillStyle = '#1e3a8a';
+              ctx2.textAlign = 'center';
+              ctx2.fillText('주변 분포 St(y) — ν를 바꿔도 100% 불변!', padL + pW / 2, 16);
+
+              ctx2.strokeStyle = '#e2e8f0';
+              ctx2.lineWidth = 1;
+              for (var g = 0; g <= 3; g++) {
+                var py = toY((yMax * g) / 3);
+                ctx2.beginPath();
+                ctx2.moveTo(padL, py);
+                ctx2.lineTo(padL + pW, py);
+                ctx2.stroke();
+              }
+
+              ctx2.strokeStyle = '#94a3b8';
+              ctx2.lineWidth = 1.2;
+              ctx2.beginPath();
+              ctx2.moveTo(padL, padT);
+              ctx2.lineTo(padL, padT + pH);
+              ctx2.lineTo(padL + pW, padT + pH);
+              ctx2.stroke();
+
+              var N = 160;
+              ctx2.beginPath();
+              ctx2.moveTo(toX(xMin), toY(0));
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                ctx2.lineTo(toX(x), toY(studentTPdf(x, gamma0, scaleSq0, df0)));
+              }
+              ctx2.lineTo(toX(xMax), toY(0));
+              ctx2.closePath();
+              ctx2.fillStyle = 'rgba(29, 78, 216, 0.11)';
+              ctx2.fill();
+
+              ctx2.strokeStyle = '#1d4ed8';
+              ctx2.lineWidth = 2.6;
+              ctx2.beginPath();
+              for (var i = 0; i <= N; i++) {
+                var x = xMin + (xMax - xMin) * (i / N);
+                var py = toY(studentTPdf(x, gamma0, scaleSq0, df0));
+                if (i === 0) ctx2.moveTo(toX(x), py); else ctx2.lineTo(toX(x), py);
+              }
+              ctx2.stroke();
+
+              // 관측치 y=13.5 표시
+              var pyObs = toY(studentTPdf(yObs, gamma0, scaleSq0, df0));
+              var pxObs = toX(yObs);
+              ctx2.strokeStyle = '#0f766e';
+              ctx2.lineWidth = 1.5;
+              ctx2.setLineDash([4, 3]);
+              ctx2.beginPath();
+              ctx2.moveTo(pxObs, padT + pH);
+              ctx2.lineTo(pxObs, pyObs);
+              ctx2.stroke();
+              ctx2.setLineDash([]);
+              ctx2.fillStyle = '#0f766e';
+              ctx2.beginPath();
+              ctx2.arc(pxObs, pyObs, 4.5, 0, Math.PI * 2);
+              ctx2.fill();
+              ctx2.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx2.textAlign = 'center';
+              ctx2.fillText('y=13.5', pxObs, pyObs - 8);
+
+              var xt = [4, 7, 10, 13, 16];
+              ctx2.fillStyle = '#64748b';
+              for (var t = 0; t < xt.length; t++) {
+                ctx2.fillText(String(xt[t]), toX(xt[t]), padT + pH + 17);
+              }
+
+              // 구분선
+              ctx2.strokeStyle = '#e2e8f0';
+              ctx2.lineWidth = 1.2;
+              ctx2.beginPath();
+              ctx2.moveTo(splitX + 6, 12);
+              ctx2.lineTo(splitX + 6, cssH - 12);
+              ctx2.stroke();
+
+              // ----- 우측 패널: AU / EU 누적 막대 -----
+              var rLeft = splitX + 24;
+              var rW = cssW - rLeft - 18;
+              var barW = Math.min(82, rW * 0.56);
+              var barX = rLeft + (rW - barW) / 2;
+              var barTop = padT + 14;
+              var barBot = padT + pH;
+              var barH = barBot - barTop;
+
+              ctx2.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx2.fillStyle = '#be123c';
+              ctx2.textAlign = 'center';
+              ctx2.fillText('AU vs. EU 비율 (총 분산 2.80 고정)', rLeft + rW / 2, 16);
+
+              var auH = (au / tot) * barH;
+              var euH = (eu / tot) * barH;
+
+              // AU 막대 (아래)
+              ctx2.fillStyle = '#0f766e';
+              ctx2.fillRect(barX, barBot - auH, barW, auH);
+              // EU 막대 (위)
+              ctx2.fillStyle = '#e11d48';
+              ctx2.fillRect(barX, barBot - auH - euH, barW, euH);
+
+              // 막대 내부 텍스트
+              ctx2.fillStyle = '#ffffff';
+              ctx2.font = 'bold 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+              if (auH > 26) {
+                ctx2.fillText('AU ' + au.toFixed(2), barX + barW / 2, barBot - auH / 2 + 4);
+              }
+              if (euH > 26) {
+                ctx2.fillText('EU ' + eu.toFixed(2), barX + barW / 2, barBot - auH - euH / 2 + 4);
+              }
+
+              ctx2.fillStyle = '#0f172a';
+              ctx2.font = 'bold 11px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx2.fillText('총 분산 = 2.80', barX + barW / 2, barTop - 6);
+              ctx2.fillStyle = '#475569';
+              ctx2.font = '11px -apple-system, BlinkMacSystemFont, sans-serif';
+              ctx2.fillText('ν = ' + nu.toFixed(1), barX + barW / 2, barBot + 17);
+            }
+
+            sliderNu.addEventListener('input', renderSim2);
+            var s2Btns = document.querySelectorAll('.der-guide-root .sim2-preset');
+            for (var b = 0; b < s2Btns.length; b++) {
+              s2Btns[b].addEventListener('click', function () {
+                for (var k = 0; k < s2Btns.length; k++) s2Btns[k].classList.remove('active');
+                this.classList.add('active');
+                sliderNu.value = this.getAttribute('data-nu');
+                renderSim2();
+              });
+            }
+            window.addEventListener('resize', renderSim2);
+            renderSim2();
+          }
+        })();
+      </script>
+
+      <!-- ========================================================================= -->
+      <!-- ==================== [GOOGLE BLOGGER 복사 끝] =========================== -->
+      <!-- ========================================================================= -->
+
+    </main>
+    <footer class="gh-page-footer">
+      GitHub Pages (github.io) 단독 게시용 HTML 문서 · 내부 주석 구간은 Google Blogger HTML 보기에 바로 붙여넣어 사용할 수 있습니다.
+    </footer>
+  </div>
+</body>
+
+</html>
