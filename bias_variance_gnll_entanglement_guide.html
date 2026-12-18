@@ -50,6 +50,52 @@
       line-height: 1.6;
     }
 
+    .back-nav {
+      margin: 0 0 1.25rem 0;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.9rem;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: #475569;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    .back-btn:hover {
+      color: #2563eb;
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+
+    @media print {
+      .back-nav {
+        display: none;
+      }
+    }
+
     @media (max-width: 720px) {
       .gh-page-shell {
         margin: 12px auto 32px auto;
@@ -66,17 +112,21 @@
 
 <body>
   <div class="gh-page-shell">
+    <nav class="back-nav">
+      <a class="back-btn" href="index.html">← 목록으로 돌아가기</a>
+      <div class="nav-actions">
+        <a class="back-btn" href="llla_laplace_uncertainty_guide.html">← LLLA 불확실성 가이드</a>
+        <a class="back-btn" href="der_evidential_student_t_guide.html">Student-t Evidential 가이드 →</a>
+      </div>
+    </nav>
     <main class="gh-page-card">
 
-      <!-- ========================================================================= -->
-      <!-- ==================== [GOOGLE BLOGGER 복사 시작] ========================= -->
-      <!-- 구글 블로거(Google Blogger)에 게시할 때는 아래 줄부터                     -->
-      <!-- [GOOGLE BLOGGER 복사 끝] 주석 직전까지 복사하여                           -->
-      <!-- 새 글의 'HTML 보기' 모드에 붙여넣으세요. (작성 보기로 돌리지 말고 게시)    -->
-      <!-- ========================================================================= -->
+      <!-- 권장 구글 블로그(Blogger) 글 제목: MSE 편향–분산 분해, GNLL 불확실성 얽힘, 그리고 ID/OOD 비식별성 -->
+      <!-- ▼▼▼ 구글 블로그(Blogger) 'HTML 보기'에는 여기서부터 복사해서 붙여넣으세요 ▼▼▼ -->
 
       <!-- MathJax 3 설정 및 로더 (Blogger / GitHub Pages 공용) -->
       <script>
+      (function () {
         if (!window.MathJax) {
           window.MathJax = {
             tex: {
@@ -88,9 +138,16 @@
               skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
             }
           };
+          var s = document.createElement('script');
+          s.id = 'MathJax-script';
+          s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js';
+          s.async = true;
+          document.head.appendChild(s);
+        } else if (window.MathJax.typesetPromise) {
+          window.MathJax.typesetPromise();
         }
+      })();
       </script>
-      <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 
       <!-- 본문 전용 스코프 CSS (Blogger 기존 테마와 충돌하지 않도록 .bve-guide-root 내부에만 적용) -->
       <style>
@@ -121,6 +178,24 @@
 
         .bve-guide-root * {
           box-sizing: border-box;
+        }
+
+        /* MathJax 수식 경계 넘침 방지 (모든 디스플레이 수식에 가로 스크롤 안전망 적용) */
+        .bve-guide-root mjx-container {
+          max-width: 100%;
+        }
+
+        .bve-guide-root mjx-container[display="true"] {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+          overflow-y: hidden;
+          padding: 4px 0;
+          -webkit-overflow-scrolling: touch;
+        }
+
+        .bve-guide-root mjx-container[display="true"] > mjx-math {
+          max-width: none;
         }
 
         /* 헤더 & 뱃지 */
@@ -205,6 +280,7 @@
         .bve-guide-root .bve-toc li {
           font-size: 0.93rem;
           color: var(--c-muted);
+          min-width: 0;
         }
 
         .bve-guide-root .bve-toc a {
@@ -225,21 +301,20 @@
           font-size: 1.44rem;
           font-weight: 800;
           color: #0f172a;
-          line-height: 1.38;
-          display: flex;
-          align-items: baseline;
-          gap: 10px;
-          flex-wrap: wrap;
+          line-height: 1.42;
+          display: block;
         }
 
         .bve-guide-root .bve-sec-tag {
+          display: inline-block;
           font-size: 0.78rem;
           font-weight: 800;
           padding: 3px 9px;
           border-radius: 6px;
           background: #dbeafe;
           color: #1e40af;
-          vertical-align: middle;
+          margin-right: 8px;
+          vertical-align: 0.1em;
         }
 
         .bve-guide-root h3 {
@@ -358,15 +433,16 @@
           padding: 17px 20px;
           margin: 22px 0;
           border: 1px solid transparent;
+          min-width: 0;
+          max-width: 100%;
         }
 
         .bve-guide-root .bve-callout-title {
           font-weight: 800;
           font-size: 0.99rem;
+          line-height: 1.55;
           margin-bottom: 9px;
-          display: flex;
-          align-items: center;
-          gap: 7px;
+          display: block;
         }
 
         .bve-guide-root .bve-callout.info {
@@ -439,7 +515,8 @@
           text-align: left;
           padding: 11px 14px;
           border-bottom: 2px solid var(--c-border);
-          white-space: nowrap;
+          white-space: normal;
+          word-break: keep-all;
         }
 
         .bve-guide-root table.bve-table td {
@@ -487,6 +564,8 @@
           border: 1px solid var(--c-border);
           border-radius: 12px;
           padding: 16px 18px;
+          min-width: 0;
+          max-width: 100%;
         }
 
         .bve-guide-root .bve-card h4 {
@@ -523,6 +602,7 @@
           border: 1.5px solid #cbd5e1;
           border-radius: 12px;
           padding: 14px 16px;
+          min-width: 0;
         }
 
         .bve-guide-root .bve-world-panel.ext {
@@ -583,10 +663,9 @@
 
         /* 연결 브리지 */
         .bve-guide-root .bve-bridge-row {
-          display: flex;
-          flex-wrap: wrap;
-          justify-content: center;
-          align-items: center;
+          display: grid;
+          grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+          align-items: stretch;
           gap: 10px;
         }
 
@@ -594,12 +673,15 @@
           background: #ffffff;
           border: 1.5px solid #94a3b8;
           border-radius: 10px;
-          padding: 12px 14px;
-          font-size: 0.88rem;
-          line-height: 1.55;
-          flex: 1 1 215px;
-          max-width: 270px;
+          padding: 12px 12px;
+          font-size: 0.85rem;
+          line-height: 1.6;
           text-align: center;
+          min-width: 0;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          overflow-x: auto;
         }
 
         .bve-guide-root .bve-bnode.left {
@@ -618,9 +700,44 @@
         }
 
         .bve-guide-root .bve-barrow {
-          font-size: 1.2rem;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 2px;
+          color: #475569;
+          text-align: center;
+          padding: 0 2px;
+        }
+
+        .bve-guide-root .bve-barrow-lbl {
+          font-size: 0.74rem;
+          font-weight: 700;
+          white-space: nowrap;
+        }
+
+        .bve-guide-root .bve-barrow-sym {
+          font-size: 1.25rem;
           font-weight: 800;
+          line-height: 1;
           color: #64748b;
+        }
+
+        @media (max-width: 780px) {
+          .bve-guide-root .bve-bridge-row {
+            grid-template-columns: minmax(0, 1fr);
+            gap: 8px;
+          }
+
+          .bve-guide-root .bve-barrow {
+            flex-direction: row;
+            gap: 6px;
+            padding: 2px 0;
+          }
+
+          .bve-guide-root .bve-barrow-sym {
+            transform: rotate(90deg);
+          }
         }
 
         /* 단계 리스트 */
@@ -694,6 +811,7 @@
           font-weight: 800;
           font-size: 1.04rem;
           color: #0f172a;
+          min-width: 0;
         }
 
         .bve-guide-root .bve-preset-row {
@@ -774,6 +892,7 @@
           border: 1px solid var(--c-border);
           border-radius: 10px;
           padding: 10px 12px;
+          min-width: 0;
         }
 
         .bve-guide-root .bve-stat-label {
@@ -800,11 +919,14 @@
           border: 1px solid var(--c-border);
           border-radius: 10px;
           padding: 10px 14px;
+          min-width: 0;
         }
 
         .bve-guide-root .bve-ctrl-top {
           display: flex;
           justify-content: space-between;
+          align-items: baseline;
+          gap: 8px;
           font-size: 0.86rem;
           font-weight: 700;
           color: #1e293b;
@@ -1055,11 +1177,11 @@
           </p>
           <div class="bve-eq-box">
             <div class="bve-eq-label">관측 데이터 생성식과 잔차의 3조각 분해 (“0을 두 번 끼워 넣기”)</div>
-            $$y = \mu^*(x) + \varepsilon, \qquad \mathbb{E}[\varepsilon \mid x] = 0, \qquad \mathrm{Var}(\varepsilon
-            \mid x) = \sigma_{\text{obs}}^2(x)$$
-            $$y - \hat{\mu}_\theta(x) = \underbrace{\bigl(y - \mu^*(x)\bigr)}_{\text{조각 } A:\;\varepsilon \text{ (참
-            노이즈)}} + \underbrace{\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)}_{\text{조각 } B:\;\text{Bias (체계적 편향)}} +
-            \underbrace{\bigl(\bar{\mu}(x) - \hat{\mu}_\theta(x)\bigr)}_{\text{조각 } C:\;\text{모델 간 흔들림}}$$
+            $$y = \mu^*(x) + \varepsilon, \quad \mathbb{E}[\varepsilon \mid x] = 0, \quad \mathrm{Var}(\varepsilon \mid x) = \sigma_{\text{obs}}^2(x)$$
+            $$\begin{aligned}
+            y - \hat{\mu}_\theta(x) &= \underbrace{\bigl(y - \mu^*(x)\bigr)}_{\text{조각 } A:\;\varepsilon \text{ (참 노이즈)}} + \underbrace{\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)}_{\text{조각 } B:\;\text{Bias (체계적 편향)}} \\
+            &\quad + \underbrace{\bigl(\bar{\mu}(x) - \hat{\mu}_\theta(x)\bigr)}_{\text{조각 } C:\;\text{모델 간 흔들림}}
+            \end{aligned}$$
           </div>
           <p>
             위 식은 $y - \hat{\mu}_\theta(x)$ 사이에 $-\mu^*(x) + \mu^*(x)$와 $-\bar{\mu}(x) + \bar{\mu}(x)$를 끼워 넣었을 뿐이므로 수학적으로
@@ -1125,9 +1247,10 @@
           </p>
           <div class="bve-eq-box teal">
             <div class="bve-eq-label">일반화된 MSE 분해 항등식 (독립 가정 이전 — 항상 성립)</div>
-            $$\mathbb{E}_{y \mid x, \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr] = \sigma_{\text{obs}}^2(x) +
-            \bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2 + \mathrm{Var}_\theta\bigl(\hat{\mu}_\theta(x)\bigr) -
-            2\,\mathrm{Cov}\bigl(y,\, \hat{\mu}_\theta(x)\bigr)$$
+            $$\begin{aligned}
+            \mathbb{E}_{y \mid x, \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr] &= \sigma_{\text{obs}}^2(x) + \bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2 \\
+            &\quad + \mathrm{Var}_\theta\bigl(\hat{\mu}_\theta(x)\bigr) - 2\,\mathrm{Cov}\bigl(y,\, \hat{\mu}_\theta(x)\bigr)
+            \end{aligned}$$
           </div>
 
           <h3>1.3 테스트 데이터(독립 가정)의 표준 편향–분산 분해와 $\text{Bias}^2 \neq \text{MSE}$ 주의점</h3>
@@ -1137,10 +1260,11 @@
           </p>
           <div class="bve-eq-box">
             <div class="bve-eq-label">표준 MSE 편향–분산 분해 (새로운 테스트 데이터 기준)</div>
-            $$\underbrace{\mathbb{E}_{y \mid x, \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}_{\text{개별 모델의 기대 제곱오차
-            (Expected MSE)}} = \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{순수 Aleatoric}} + \underbrace{\bigl(\mu^*(x)
-            - \bar{\mu}(x)\bigr)^2}_{\text{Bias}^2 \text{ (모델 편향 제곱)}} +
-            \underbrace{\mathrm{Var}_\theta\bigl(\hat{\mu}_\theta(x)\bigr)}_{\text{Epistemic (모델 분산)}}$$
+            $$\begin{aligned}
+            &\underbrace{\mathbb{E}_{y \mid x, \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}_{\text{개별 모델의 기대 제곱오차 (Expected MSE)}} \\
+            &\quad = \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{순수 Aleatoric}} + \underbrace{\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2}_{\text{Bias}^2 \text{ (모델 편향 제곱)}} \\
+            &\qquad + \underbrace{\mathrm{Var}_\theta\bigl(\hat{\mu}_\theta(x)\bigr)}_{\text{Epistemic (모델 분산)}}
+            \end{aligned}$$
           </div>
 
           <div class="bve-callout warn">
@@ -1150,9 +1274,10 @@
                 $\text{Bias}^2$</strong>입니다.
               앙상블 합의 평균 $\bar{\mu}(x)$에 대해 <strong>실측 데이터 $y$로 계산한 MSE</strong>를 전개해 보면 차이가 바로 드러납니다.
             </p>
-            $$\text{MSE}_y(\bar{\mu}) = \mathbb{E}_{y \mid x}\bigl[(y - \bar{\mu}(x))^2\bigr] =
-            \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{참 관측 노이즈}} + \underbrace{\bigl(\mu^*(x) -
-            \bar{\mu}(x)\bigr)^2}_{\text{Bias}^2}$$
+            $$\begin{aligned}
+            \text{MSE}_y(\bar{\mu}) &= \mathbb{E}_{y \mid x}\bigl[(y - \bar{\mu}(x))^2\bigr] \\
+            &= \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{참 관측 노이즈}} + \underbrace{\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2}_{\text{Bias}^2}
+            \end{aligned}$$
             <ul style="margin-bottom:0;">
               <li>실측 $y$로 구한 $\text{MSE}_y(\bar{\mu})$ 안에는 <strong>이미 $\sigma_{\text{obs}}^2(x)$가 들어 있습니다.</strong> 만약
                 Aleatoric + Epistemic에 $\text{MSE}_y$를 그대로 더하면 $\sigma_{\text{obs}}^2$를 두 번 더하는(중복 계산) 오류가 됩니다.</li>
@@ -1180,9 +1305,10 @@
               전체 분산 법칙을 적용하면 입력 $X$ 조건 아래 자연의 진짜 기댓값과 진짜 조건부 분산은 다음과 같이 갈라집니다.
             </p>
             $$\mu^*(X) = \mathbb{E}[Y \mid X] = \mathbb{E}_{Z \mid X}\bigl[g(X, Z)\bigr]$$
-            $$\underbrace{\sigma_{\text{aleatoric}}^2(X) = \mathrm{Var}(Y \mid X)}_{\text{입력 } X \text{ 공간에서의 진짜
-            Aleatoric}} = \underbrace{\mathrm{Var}_{Z \mid X}\bigl(g(X, Z)\bigr)}_{\text{미래 강우 } Z \text{ 부재로 인한 변동}} +
-            \underbrace{\sigma_{\text{meas}}^2(X)}_{\text{순수 계측 오차}}$$
+            $$\begin{aligned}
+            &\underbrace{\sigma_{\text{aleatoric}}^2(X) = \mathrm{Var}(Y \mid X)}_{\text{입력 } X \text{ 공간에서의 진짜 Aleatoric}} \\
+            &\quad = \underbrace{\mathrm{Var}_{Z \mid X}\bigl(g(X, Z)\bigr)}_{\text{미래 강우 } Z \text{ 부재로 인한 변동}} + \underbrace{\sigma_{\text{meas}}^2(X)}_{\text{순수 계측 오차}}
+            \end{aligned}$$
             <ul>
               <li><strong>미래 강우 누락($Z$ 부재) $\longrightarrow$ 진짜 Aleatoric:</strong> 현대 불확실성 이론(Hüllermeier &amp;
                 Waegeman, 2021)에서 Aleatoric은 <strong>“현재 모델에 주어진 입력 특성 집합 $X$를 고정한 상태에서”</strong> 데이터 수 $N \to \infty$여도
@@ -1255,19 +1381,18 @@
           </p>
           <div class="bve-eq-box">
             <div class="bve-eq-label">혼합 예측 분포와 전체 분산 법칙 (Law of Total Variance) 유도</div>
-            $$p(\hat{y} \mid x) = \frac{1}{M}\sum_{m=1}^{M} \mathcal{N}\bigl(\hat{y} \mid \hat{\mu}_m(x),\,
-            \hat{\sigma}_m^2(x)\bigr)$$
-            $$\mathrm{Var}(\hat{y} \mid x) = \mathbb{E}_m\bigl[\mathrm{Var}(\hat{y} \mid x, m)\bigr] +
-            \mathrm{Var}_m\bigl(\mathbb{E}[\hat{y} \mid x, m]\bigr)$$
-            $$\underbrace{\mathrm{Var}(\hat{y} \mid x)}_{\text{모델 총 예측 분산}} = \underbrace{\frac{1}{M}\sum_{m=1}^{M}
-            \hat{\sigma}_m^2(x)}_{\widehat{\text{AU}}(x)\text{: 추정 Aleatoric}} + \underbrace{\frac{1}{M}\sum_{m=1}^{M}
-            \bigl(\hat{\mu}_m(x) - \bar{\mu}(x)\bigr)^2}_{\widehat{\text{EU}}(x)\text{: 추정 Epistemic}}$$
+            $$p(\hat{y} \mid x) = \frac{1}{M}\sum_{m=1}^{M} \mathcal{N}\bigl(\hat{y} \mid \hat{\mu}_m(x),\, \hat{\sigma}_m^2(x)\bigr)$$
+            $$\mathrm{Var}(\hat{y} \mid x) = \mathbb{E}_m\bigl[\mathrm{Var}(\hat{y} \mid x, m)\bigr] + \mathrm{Var}_m\bigl(\mathbb{E}[\hat{y} \mid x, m]\bigr)$$
+            $$\begin{aligned}
+            \underbrace{\mathrm{Var}(\hat{y} \mid x)}_{\text{모델 총 예측 분산}} &= \underbrace{\frac{1}{M}\sum_{m=1}^{M} \hat{\sigma}_m^2(x)}_{\widehat{\text{AU}}(x)\text{: 추정 Aleatoric}} \\
+            &\quad + \underbrace{\frac{1}{M}\sum_{m=1}^{M} \bigl(\hat{\mu}_m(x) - \bar{\mu}(x)\bigr)^2}_{\widehat{\text{EU}}(x)\text{: 추정 Epistemic}}
+            \end{aligned}$$
           </div>
           <p>
             직접 확인해 보면, 혼합 분포의 2차 모멘트는 $\mathbb{E}[\hat{y}^2] = \frac{1}{M}\sum_{m=1}^{M}(\hat{\sigma}_m^2 +
             \hat{\mu}_m^2)$이고,
             여기서 합의 평균 제곱 $\bar{\mu}^2$을 빼면 $\frac{1}{M}\sum \hat{\sigma}_m^2 + \bigl(\frac{1}{M}\sum \hat{\mu}_m^2 -
-            \bar{\mu}^2\bigr) = \widehat{\text{AU}} + \widehat{\text{EU}}$로 정확히 떨어집니다.
+            \bar{\mu}^2\bigr)$ $=$ $\widehat{\text{AU}} + \widehat{\text{EU}}$로 정확히 떨어집니다.
           </p>
 
           <!-- 핵심 시각 비교: 3개의 그릇 vs 2개의 그릇 -->
@@ -1319,21 +1444,34 @@
             <div class="bve-diagram-title">GNLL 손실함수가 1단계와 2단계를 연결하고 얽힘(Entanglement)을 일으키는 경로</div>
             <div class="bve-bridge-row">
               <div class="bve-bnode left">
-                <strong style="color:#115e59;">1단계: 외부 MSE 분해</strong><br />
-                $\mathbb{E}_{y,\theta}[(y - \hat{\mu}_\theta)^2]$<br />
-                $= \sigma_{\text{obs}}^2 + \text{Bias}^2 + \widehat{\text{EU}} - 2\mathrm{Cov}$
+                <div>
+                  <strong style="color:#115e59;">1단계: 외부 MSE 분해</strong><br />
+                  $\mathbb{E}_{y,\theta}[(y - \hat{\mu}_\theta)^2]$<br />
+                  $= \sigma_{\text{obs}}^2 + \text{Bias}^2$<br />
+                  $+ \widehat{\text{EU}} - 2\mathrm{Cov}$
+                </div>
               </div>
-              <div class="bve-barrow">$\xleftarrow{\text{최적해 일치}}$</div>
+              <div class="bve-barrow">
+                <span class="bve-barrow-lbl">최적해 일치</span>
+                <span class="bve-barrow-sym">←</span>
+              </div>
               <div class="bve-bnode center">
-                <strong style="color:#b45309;">연결 다리: GNLL 미분</strong><br />
-                $\hat{\sigma}_\theta^{2*}(x) = \mathbb{E}_{y \mid x}[(y - \hat{\mu}_\theta)^2]$<br />
-                <span style="font-size:0.8rem; color:#92400e;">분산 헤드가 자기 잔차 제곱을 학습</span>
+                <div>
+                  <strong style="color:#b45309;">연결 다리: GNLL 미분</strong><br />
+                  $\hat{\sigma}_\theta^{2*}(x) = \mathbb{E}_{y \mid x}[(y - \hat{\mu}_\theta)^2]$<br />
+                  <span style="font-size:0.8rem; color:#92400e;">분산 헤드가 자기 잔차 제곱을 학습</span>
+                </div>
               </div>
-              <div class="bve-barrow">$\xrightarrow{\theta\text{ 평균}}$</div>
+              <div class="bve-barrow">
+                <span class="bve-barrow-lbl">$\theta$ 평균</span>
+                <span class="bve-barrow-sym">→</span>
+              </div>
               <div class="bve-bnode right">
-                <strong style="color:#1e40af;">2단계: 내부 분산 법칙</strong><br />
-                $\mathrm{Var}(\hat{y} \mid x) = \widehat{\text{AU}} + \widehat{\text{EU}}$<br />
-                <span style="font-size:0.8rem; color:#1e40af;">$\widehat{\text{AU}}$가 1단계 우변을 통째로 흡수</span>
+                <div>
+                  <strong style="color:#1e40af;">2단계: 내부 분산 법칙</strong><br />
+                  $\mathrm{Var}(\hat{y} \mid x) = \widehat{\text{AU}} + \widehat{\text{EU}}$<br />
+                  <span style="font-size:0.8rem; color:#1e40af;">$\widehat{\text{AU}}$가 1단계 우변을 통째로 흡수</span>
+                </div>
               </div>
             </div>
           </div>
@@ -1344,12 +1482,14 @@
           </p>
           <div class="bve-eq-box amber">
             <div class="bve-eq-label">GNLL 기대 손실의 두 항과 미분($=0$)으로 구한 최적 분산</div>
-            $$L(\hat{\sigma}_\theta^2) = \underbrace{\frac{1}{2}\log \hat{\sigma}_\theta^2}_{\text{분산을 너무 키우지 말라는 벌점}} +
-            \underbrace{\frac{\mathbb{E}_{y \mid x}\bigl[(y -
-            \hat{\mu}_\theta(x))^2\bigr]}{2\hat{\sigma}_\theta^2}}_{\text{오차가 크면 분산을 키워 충격을 줄이려는 힘}}$$
-            $$\frac{\partial L}{\partial \hat{\sigma}_\theta^2} = \frac{1}{2\hat{\sigma}_\theta^2} - \frac{\mathbb{E}_{y
-            \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}{2(\hat{\sigma}_\theta^2)^2} = 0 \quad \Longrightarrow \quad
-            \hat{\sigma}_\theta^{2*}(x) = \mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]$$
+            $$\begin{aligned}
+            L(\hat{\sigma}_\theta^2) &= \underbrace{\frac{1}{2}\log \hat{\sigma}_\theta^2}_{\text{분산을 너무 키우지 말라는 벌점}} \\
+            &\quad + \underbrace{\frac{\mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}{2\hat{\sigma}_\theta^2}}_{\text{오차가 크면 분산을 키워 충격을 줄이려는 힘}}
+            \end{aligned}$$
+            $$\begin{aligned}
+            \frac{\partial L}{\partial \hat{\sigma}_\theta^2} &= \frac{1}{2\hat{\sigma}_\theta^2} - \frac{\mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}{2(\hat{\sigma}_\theta^2)^2} = 0 \\
+            &\Longrightarrow \quad \hat{\sigma}_\theta^{2*}(x) = \mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]
+            \end{aligned}$$
           </div>
           <p>
             두 힘의 줄다리기가 정확히 균형을 이루는 지점이 바로 <strong>“자기 예측값 $\hat{\mu}_\theta$ 기준의 잔차 제곱 평균”</strong>입니다.
@@ -1370,10 +1510,10 @@
             <ul>
               <li><strong>수식 전개 ($y = 10 + \varepsilon$ 대입):</strong>
                 $$y - 8 = (10 + \varepsilon) - 8 = \varepsilon + (10 - 8) = \varepsilon + 2$$
-                $$\hat{\sigma}_1^{2*} = \mathbb{E}\bigl[(y - 8)^2\bigr] = \mathbb{E}\bigl[(\varepsilon + 2)^2\bigr] =
-                \underbrace{\mathbb{E}[\varepsilon^2]}_{=\,4 \text{ (참 노이즈)}} +
-                \;4\,\underbrace{\mathbb{E}[\varepsilon]}_{=\,0} + \underbrace{(10 - 8)^2}_{=\,4 \text{ (평균 오차 제곱)}} =
-                \mathbf{8}$$
+                $$\begin{aligned}
+                \hat{\sigma}_1^{2*} &= \mathbb{E}\bigl[(y - 8)^2\bigr] = \mathbb{E}\bigl[(\varepsilon + 2)^2\bigr] \\
+                &= \underbrace{\mathbb{E}[\varepsilon^2]}_{=\,4 \text{ (참 노이즈)}} + \;4\,\underbrace{\mathbb{E}[\varepsilon]}_{=\,0} + \underbrace{(10 - 8)^2}_{=\,4 \text{ (평균 오차 제곱)}} = \mathbf{8}
+                \end{aligned}$$
               </li>
               <li><strong>숫자 2개 직접 확인 ($y \in \{8, 12\}$):</strong>
                 <ul>
@@ -1399,10 +1539,11 @@
           </p>
           <div class="bve-eq-box rose">
             <div class="bve-eq-label">불확실성 얽힘(Entanglement)의 핵심 항등식</div>
-            $$\widehat{\text{AU}}(x) = \mathbb{E}_\theta\bigl[\hat{\sigma}_\theta^{2*}(x)\bigr] = \mathbb{E}_{y \mid x,
-            \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr] = \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{진짜 Aleatoric}}
-            + \underbrace{\text{Bias}^2(x)}_{\text{모델 편향 혼입}} + \underbrace{\widehat{\text{EU}}(x)}_{\text{Epistemic
-            혼입!}} - \underbrace{2\,\mathrm{Cov}\bigl(y,\, \hat{\mu}_\theta(x)\bigr)}_{\text{과적합 노이즈 암기 시 삭감}}$$
+            $$\begin{aligned}
+            \widehat{\text{AU}}(x) &= \mathbb{E}_\theta\bigl[\hat{\sigma}_\theta^{2*}(x)\bigr] = \mathbb{E}_{y \mid x, \theta}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr] \\
+            &= \underbrace{\sigma_{\text{obs}}^2(x)}_{\text{진짜 Aleatoric}} + \underbrace{\text{Bias}^2(x)}_{\text{모델 편향 혼입}} \\
+            &\quad + \underbrace{\widehat{\text{EU}}(x)}_{\text{Epistemic 혼입!}} - \underbrace{2\,\mathrm{Cov}\bigl(y,\, \hat{\mu}_\theta(x)\bigr)}_{\text{과적합 노이즈 암기 시 삭감}}
+            \end{aligned}$$
           </div>
           <p>
             우리가 관행상 분산 헤드 평균 $\widehat{\text{AU}}$를 “Aleatoric”이라고 부르지만, 실제로는 <strong>① 순수
@@ -1423,8 +1564,10 @@
                 앙상블 합의 평균 $\bar{\mu}$를 쓰면 개별 멤버 평균 오차($\overline{\text{MSE}}_{y,m}$)보다 멤버 다양성($\widehat{\text{EU}}$)만큼
                 <strong>실제 오차가 줄어듭니다.</strong>
               </p>
-              $$\text{MSE}_y(\bar{\mu}) = \sigma_{\text{obs}}^2 + \text{Bias}^2 = \overline{\text{MSE}}_{y, m} -
-              \widehat{\text{EU}}$$
+              $$\begin{aligned}
+              \text{MSE}_y(\bar{\mu}) &= \sigma_{\text{obs}}^2 + \text{Bias}^2 \\
+              &= \overline{\text{MSE}}_{y, m} - \widehat{\text{EU}}
+              \end{aligned}$$
               <p style="margin-bottom:0; font-size:0.84rem; color:#475569;">
                 (참 기댓값 $\mu^*$ 기준 MSE로 보아도 $\text{MSE}_{\mu^*}(\bar{\mu}) = \overline{\text{MSE}}_{\mu^*, m} -
                 \widehat{\text{EU}}$로 똑같이 $\widehat{\text{EU}}$만큼 줄어듭니다.)
@@ -1436,8 +1579,11 @@
                 반면 분산 헤드가 $\widehat{\text{AU}} = \overline{\text{MSE}}_{y,m}$을 맞춘 상태에서 전체 분산 법칙으로
                 $+\widehat{\text{EU}}$를 <strong>빼는 대신 한 번 더 더해 버립니다.</strong>
               </p>
-              $$\mathrm{Var}(\hat{y} \mid x) = \widehat{\text{AU}} + \widehat{\text{EU}} = \overline{\text{MSE}}_{y, m}
-              + \widehat{\text{EU}} = \text{MSE}_y(\bar{\mu}) + 2\,\widehat{\text{EU}}$$
+              $$\begin{aligned}
+              \mathrm{Var}(\hat{y} \mid x) &= \widehat{\text{AU}} + \widehat{\text{EU}} \\
+              &= \overline{\text{MSE}}_{y, m} + \widehat{\text{EU}} \\
+              &= \text{MSE}_y(\bar{\mu}) + 2\,\widehat{\text{EU}}
+              \end{aligned}$$
               <p style="margin-bottom:0; font-size:0.84rem; color:#9f1239;">
                 목표인 실제 실측 오차 $\text{MSE}_y(\bar{\mu})$보다 무려 <strong>$2\widehat{\text{EU}}$만큼 부풀어 오르는</strong>
                 과소확신(underconfidence)이 발생합니다.
@@ -1485,8 +1631,10 @@
             <li><strong>개별 멤버 GNLL 학습:</strong> 멤버 1은 다른 멤버를 전혀 모르므로 자기 오차만 보고 $\hat{\sigma}_1^2 \to 4 + (10-8)^2 =
               \mathbf{8}$, 멤버 2도 $\hat{\sigma}_2^2 \to 4 + (10-12)^2 = \mathbf{8}$.</li>
             <li><strong>최종 앙상블 Aleatoric 평균:</strong>
-              $$\widehat{\text{AU}} = \frac{8 + 8}{2} = \mathbf{8} = \underbrace{4}_{\sigma_{\text{obs}}^2} +
-              \underbrace{0}_{\text{Bias}^2} + \underbrace{4}_{\text{전체 앙상블 } \widehat{\text{EU}}}$$
+              $$\begin{aligned}
+              \widehat{\text{AU}} &= \frac{8 + 8}{2} = \mathbf{8} \\
+              &= \underbrace{4}_{\sigma_{\text{obs}}^2} + \underbrace{0}_{\text{Bias}^2} + \underbrace{4}_{\text{전체 앙상블 } \widehat{\text{EU}}}
+              \end{aligned}$$
             </li>
           </ul>
 
@@ -1601,8 +1749,7 @@
                 </tr>
                 <tr class="hl-row">
                   <td><strong>혼합분포 총 예측 분산</strong></td>
-                  <td colspan="2">$\mathrm{Var}(\hat{y} \mid x) = \widehat{\text{AU}} + \widehat{\text{EU}} = 9 + 4 =
-                    \mathbf{13} \;\bigl(= \text{MSE}_y(\bar{\mu}) + 2\widehat{\text{EU}} = 5 + 8\bigr)$</td>
+                  <td colspan="2">$\mathrm{Var}(\hat{y} \mid x) = \widehat{\text{AU}} + \widehat{\text{EU}} = 9 + 4 = \mathbf{13}$<br />$\bigl(= \text{MSE}_y(\bar{\mu}) + 2\widehat{\text{EU}} = 5 + 8\bigr)$</td>
                   <td>실제 실측 오차 분산($5$)의 <strong>$2.6$배</strong>로 중복 계산!</td>
                 </tr>
               </tbody>
@@ -1677,14 +1824,10 @@
               <canvas id="bveSimCanvas" class="bve-canvas"
                 aria-label="참 구성, 실제 앙상블 오차, GNLL 추정 Aleatoric, 혼합분포 총 분산 비교 막대 그래프"></canvas>
               <div class="bve-sim-legend">
-                <span class="bve-legend-item"><span class="bve-swatch" style="background:#0f766e;"></span> 순수 Aleatoric
-                  ($\sigma_{\text{obs}}^2$)</span>
-                <span class="bve-legend-item"><span class="bve-swatch" style="background:#d97706;"></span> 모델 편향
-                  ($\text{Bias}^2$)</span>
-                <span class="bve-legend-item"><span class="bve-swatch" style="background:#2563eb;"></span> Epistemic
-                  ($\widehat{\text{EU}}$)</span>
-                <span class="bve-legend-item"><span class="bve-swatch" style="background:#e11d48;"></span> 실제 오차 대비
-                  초과(중복 계산분)</span>
+                <span class="bve-legend-item"><span class="bve-swatch" style="background:#0f766e;"></span><span>순수 Aleatoric ($\sigma_{\text{obs}}^2$)</span></span>
+                <span class="bve-legend-item"><span class="bve-swatch" style="background:#d97706;"></span><span>모델 편향 ($\text{Bias}^2$)</span></span>
+                <span class="bve-legend-item"><span class="bve-swatch" style="background:#2563eb;"></span><span>Epistemic ($\widehat{\text{EU}}$)</span></span>
+                <span class="bve-legend-item"><span class="bve-swatch" style="background:#e11d48;"></span><span>실제 오차 대비 초과(중복 계산분)</span></span>
               </div>
             </div>
 
@@ -1772,8 +1915,7 @@
                     섞여 들어갈 Epistemic 자체가 거의 없습니다. 게다가 독립된 $M$개 분산 헤드를 평균 내므로 추정치 변동성도 낮아집니다.</li>
                   <li><strong>MC Dropout (Thinned Subnetwork Jitter):</strong> 매 학습 스텝마다 무작위 드롭아웃 마스크 $z \sim p(z)$로 뉴런
                     일부를 끄므로, 같은 학습 샘플 $(x_i, y_i)$에서도 용량이 깎인 서브네트워크의 예측 $\hat{\mu}(x_i; z)$가 에폭마다 계속 흔들립니다. 공유된 단일 분산
-                    헤드가 이 흔들리는 잔차 $\mathbb{E}_z[(y_i - \hat{\mu}(x_i; z))^2] = (y_i - \bar{\mu}(x_i))^2 +
-                    \mathrm{Var}_z(\hat{\mu}(x_i; z))$를 그대로 학습하므로, <strong>학습 구간(ID)에서도 드롭아웃 변동이 $\widehat{\text{AU}}$에
+                    헤드가 이 흔들리는 잔차 $\mathbb{E}_z[(y_i - \hat{\mu}(x_i; z))^2]$ $=$ $(y_i - \bar{\mu}(x_i))^2 + \mathrm{Var}_z(\hat{\mu}(x_i; z))$를 그대로 학습하므로, <strong>학습 구간(ID)에서도 드롭아웃 변동이 $\widehat{\text{AU}}$에
                       직접 주입</strong>됩니다(드롭아웃 비율 $p$를 높이면 $\widehat{\text{EU}}$뿐 아니라 $\widehat{\text{AU}}$까지 함께 부풀어 오름).
                   </li>
                 </ul>
@@ -1888,11 +2030,10 @@
           </p>
           <div class="bve-eq-box">
             <div class="bve-eq-label">GNLL 기대 위험과 점별 변분 미분 조건</div>
-            $$\mathcal{R}(\sigma^2) = \int_{\mathcal{X}} p_{\text{train}}(x)\,\mathbb{E}_{y \mid
-            x}\!\left[\frac{1}{2}\log \sigma^2(x) + \frac{\bigl(y - \hat{\mu}_\theta(x)\bigr)^2}{2\sigma^2(x)}\right]
-            dx$$
-            $$\frac{\delta \mathcal{R}}{\delta \sigma^2(x)} = p_{\text{train}}(x) \cdot \left(\frac{1}{2\sigma^2(x)} -
-            \frac{\mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}{2\bigl(\sigma^2(x)\bigr)^2}\right) = 0$$
+            $$\begin{aligned}
+            \mathcal{R}(\sigma^2) &= \int_{\mathcal{X}} p_{\text{train}}(x)\,\mathbb{E}_{y \mid x}\!\left[\frac{1}{2}\log \sigma^2(x) + \frac{\bigl(y - \hat{\mu}_\theta(x)\bigr)^2}{2\sigma^2(x)}\right] dx \\
+            \frac{\delta \mathcal{R}}{\delta \sigma^2(x)} &= p_{\text{train}}(x) \cdot \left(\frac{1}{2\sigma^2(x)} - \frac{\mathbb{E}_{y \mid x}\bigl[(y - \hat{\mu}_\theta(x))^2\bigr]}{2\bigl(\sigma^2(x)\bigr)^2}\right) = 0
+            \end{aligned}$$
           </div>
 
           <div class="bve-grid-2">
@@ -1972,13 +2113,10 @@
               <canvas id="oodSimCanvas" class="bve-canvas"
                 aria-label="ID와 OOD 구간에서 아키텍처별 분산 헤드 외삽 거동과 Epistemic 분산 비교"></canvas>
               <div class="bve-sim-legend">
-                <span class="bve-legend-item"><span class="bve-swatch line" style="background:#0f766e;"></span> 참 노이즈 분산
-                  $\sigma_{\text{obs}}^2(x)$ (실선)</span>
-                <span class="bve-legend-item"><span class="bve-swatch line" style="background:#be123c;"></span> 분산 헤드 출력
-                  $\widehat{\text{AU}}(x)$ (아키텍처별 외삽)</span>
+                <span class="bve-legend-item"><span class="bve-swatch line" style="background:#0f766e;"></span><span>참 노이즈 분산 $\sigma_{\text{obs}}^2(x)$ (실선)</span></span>
+                <span class="bve-legend-item"><span class="bve-swatch line" style="background:#be123c;"></span><span>분산 헤드 출력 $\widehat{\text{AU}}(x)$ (아키텍처별 외삽)</span></span>
                 <span class="bve-legend-item"><span class="bve-swatch"
-                    style="background:rgba(37, 99, 235, 0.22); border:1px solid #2563eb;"></span> 베이지안/앙상블
-                  $+\widehat{\text{EU}}(x)$ 추가 영역</span>
+                    style="background:rgba(37, 99, 235, 0.22); border:1px solid #2563eb;"></span><span>베이지안/앙상블 $+\widehat{\text{EU}}(x)$ 추가 영역</span></span>
               </div>
             </div>
 
@@ -2014,8 +2152,8 @@
                 <label
                   style="font-size:0.88rem; font-weight:700; color:#1e293b; cursor:pointer; display:flex; align-items:center; gap:8px;">
                   <input type="checkbox" id="chkShowEU" checked
-                    style="width:17px; height:17px; accent-color:#1d4ed8;" />
-                  OOD 구간에 $+\widehat{\text{EU}}(x)$ 밴드 함께 표시
+                    style="width:17px; height:17px; flex-shrink:0; accent-color:#1d4ed8;" />
+                  <span>OOD 구간에 $+\widehat{\text{EU}}(x)$ 밴드 함께 표시</span>
                 </label>
                 <div class="bve-ctrl-hint">LSTM처럼 $\widehat{\text{AU}}$가 포화할 때 $+\widehat{\text{EU}}$가 외삽 불확실성을 보완하는 모습
                   확인</div>
@@ -2038,10 +2176,12 @@
           </p>
           <div class="bve-eq-box indigo">
             <div class="bve-eq-label">베이지안 함수 사후분포 하의 예측 오차 항등식 (ID · OOD 공통 성립)</div>
-            $$\mathbb{E}_{\mu^* \sim p(f \mid \mathcal{D})}\!\left[\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2\right] =
-            \mathrm{Var}_{f \mid \mathcal{D}}\bigl(f(x)\bigr) \equiv \text{EU}_{\text{Bayes}}(x)$$
-            $$\mathbb{E}_{y, \mu^* \mid \mathcal{D}}\!\left[\bigl(y - \bar{\mu}(x)\bigr)^2\right] =
-            \sigma_{\text{obs}}^2(x) + \mathrm{Var}_{f \mid \mathcal{D}}\bigl(f(x)\bigr)$$
+            $$\begin{aligned}
+            \mathbb{E}_{\mu^* \sim p(f \mid \mathcal{D})}\!\left[\bigl(\mu^*(x) - \bar{\mu}(x)\bigr)^2\right] &= \mathrm{Var}_{f \mid \mathcal{D}}\bigl(f(x)\bigr) \equiv \text{EU}_{\text{Bayes}}(x)
+            \end{aligned}$$
+            $$\begin{aligned}
+            \mathbb{E}_{y, \mu^* \mid \mathcal{D}}\!\left[\bigl(y - \bar{\mu}(x)\bigr)^2\right] &= \sigma_{\text{obs}}^2(x) + \mathrm{Var}_{f \mid \mathcal{D}}\bigl(f(x)\bigr)
+            \end{aligned}$$
           </div>
           <p>
             결국 실제 이분산 Deep Ensemble·MC Dropout이 OOD에서 잘 작동할지 여부는 자동적인 수학 정리가 아니라,
@@ -2619,9 +2759,7 @@
         })();
       </script>
 
-      <!-- ========================================================================= -->
-      <!-- ==================== [GOOGLE BLOGGER 복사 끝] =========================== -->
-      <!-- ========================================================================= -->
+      <!-- ▲▲▲ 구글 블로그(Blogger) 복사 끝 ▲▲▲ -->
 
     </main>
     <footer class="gh-page-footer">
